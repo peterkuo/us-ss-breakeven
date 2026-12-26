@@ -34,4 +34,5 @@
 
 ## GitHub 儲存庫與發布狀態
 - 儲存庫：`peterkuo/us-ss-breakeven`（公開 `main` 根目錄 GitHub Pages：`https://peterkuo.github.io/us-ss-breakeven/`）。
-- 投遞方式：`publish-app.mjs us-ss-breakeven --publish --queue` 送入 `webApps` 佇列。
+- 已於 `v001` 首版（commit `a8c3efe891afa31014f8347121365eccf597fe14`）建立公開儲存庫並啟用 Pages，GitHub API 確認 `pages/builds` = `built`、`deployment` = `success`（註：本機環境直連 `*.github.io` 逾時，故線上 HTTP 實測待外部網路／實機開站核對）。
+- 已登記本機 `catalog.local` 並透過 `publish-app.mjs us-ss-breakeven --publish --queue` 送入 `webApps` 公關佇列（`directory_queue` 編號 `#184`，`status: pending`，待 `webApps` 專屬窗口執行 `flush` 合併收錄，標記 `data-region="US"` 與 `Beta`）。
