@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Large-print US Social Security claiming age breakeven calculator comparing ages 62, 67 (FRA), and 70 with optional investment return and spousal survivor modeling.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Social Security Breakeven (US)">
+  <meta property="og:description" content="Zero-spam cumulative payout curve comparing claiming US Social Security at 62, 67 (FRA), and 70 with optional real return and spousal scenario.">
+  <title>Social Security Breakeven</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-block">
+        <div class="title-row">
+          <strong data-text="appTitle">Social Security Breakeven</strong>
+          <span class="region-pill" data-text="regionBadge" aria-label="United States Social Security rules">US · SSA FRA 67</span>
+        </div>
+        <small class="version-line" dir="ltr"><span id="version">v001</span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Assumptions" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="errorBar" class="error-bar" role="alert" hidden>
+      <span id="errorMsg">Something unexpected happened.</span>
+      <button id="recoverBtn" type="button">Reset &amp; Reload</button>
+    </div>
+
+    <div class="workspace">
+      <section class="results-col" aria-label="Cumulative Payout Curve and Comparison">
+        <div class="surface chart-card">
+          <div class="chart-head">
+            <div class="legend" aria-label="Claiming strategies">
+              <span class="legend-item c62"><i class="swatch dash62" aria-hidden="true"></i>Age 62 (-30%)</span>
+              <span class="legend-item c67"><i class="swatch dash67" aria-hidden="true"></i>Age 67 (FRA)</span>
+              <span class="legend-item c70"><i class="swatch solid70" aria-hidden="true"></i>Age 70 (+24%)</span>
+            </div>
+            <div id="inspectBar" class="inspect-bar" aria-live="polite">
+              <span id="inspectAge" class="inspect-age">At Age 88</span>
+              <span class="inspect-vals">
+                <span class="val-chip c62">62: <strong id="inspect62">$546,000</strong></span>
+                <span class="val-chip c67">67: <strong id="inspect67">$630,000</strong></span>
+                <span class="val-chip c70">70: <strong id="inspect70">$669,600</strong></span>
+              </span>
+            </div>
+          </div>
+
+          <div id="chartWrap" class="chart-wrap" tabindex="0" role="slider" aria-label="Inspect cumulative payout by age" aria-valuemin="62" aria-valuemax="95" aria-valuenow="88" aria-valuetext="Age 88">
+            <svg id="curveChart" viewBox="0 0 640 320" aria-hidden="true"></svg>
+          </div>
+          <p class="chart-hint">Drag, tap, or use arrow keys on the chart to inspect any age. Values are in today's dollars.</p>
+        </div>
+
+        <div id="cards" class="summary-grid" aria-label="Strategy summary at target age">
+          <article id="card62" class="stat-card c62">
+            <div class="stat-top">
+              <span class="stat-age">Claim at 62</span>
+              <span class="stat-tag">Early · -30%</span>
+            </div>
+            <div id="mo62" class="stat-monthly">$1,750/mo</div>
+            <div class="stat-total-wrap">
+              <span id="totLabel62" class="stat-sub">Total by age 88</span>
+              <strong id="tot62" class="stat-total">$546,000</strong>
+            </div>
+            <span id="win62" class="win-badge" hidden>Highest</span>
+          </article>
+
+          <article id="card67" class="stat-card c67">
+            <div class="stat-top">
+              <span class="stat-age">Claim at 67</span>
+              <span class="stat-tag">FRA · 100%</span>
+            </div>
+            <div id="mo67" class="stat-monthly">$2,500/mo</div>
+            <div class="stat-total-wrap">
+              <span id="totLabel67" class="stat-sub">Total by age 88</span>
+              <strong id="tot67" class="stat-total">$630,000</strong>
+            </div>
+            <span id="win67" class="win-badge" hidden>Highest</span>
+          </article>
+
+          <article id="card70" class="stat-card c70">
+            <div class="stat-top">
+              <span class="stat-age">Claim at 70</span>
+              <span class="stat-tag">Delayed · +24%</span>
+            </div>
+            <div id="mo70" class="stat-monthly">$3,100/mo</div>
+            <div class="stat-total-wrap">
+              <span id="totLabel70" class="stat-sub">Total by age 88</span>
+              <strong id="tot70" class="stat-total">$669,600</strong>
+            </div>
+            <span id="win70" class="win-badge">Highest</span>
+          </article>
+        </div>
+
+        <div id="crossovers" class="surface crossover-strip" aria-label="Breakeven crossover ages">
+          <div class="cross-item">
+            <span class="cross-label">67 overtakes 62</span>
+            <strong id="be6267" class="cross-val">Age 78 yr 8 mo</strong>
+          </div>
+          <div class="cross-item">
+            <span class="cross-label">70 overtakes 62</span>
+            <strong id="be6270" class="cross-val">Age 80 yr 4 mo</strong>
+          </div>
+          <div class="cross-item">
+            <span class="cross-label">70 overtakes 67</span>
+            <strong id="be6770" class="cross-val">Age 82 yr 6 mo</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls-col" aria-label="Scenario inputs">
+        <div class="surface controls-card">
+          <div class="field">
+            <div class="field-head">
+              <label for="piaInput">Monthly benefit at FRA (Age 67)</label>
+              <div class="num-wrap">
+                <span class="unit" aria-hidden="true">$</span>
+                <input id="piaInput" type="number" min="500" max="5500" step="10" value="2500" inputmode="numeric">
+                <span class="unit-suffix" aria-hidden="true">/mo</span>
+              </div>
+            </div>
+            <input id="piaRange" type="range" min="500" max="5500" step="50" value="2500" aria-label="Monthly benefit at age 67 slider">
+            <div class="chip-row" role="group" aria-label="Benefit presets">
+              <button type="button" class="chip" data-pia="1800">$1,800</button>
+              <button type="button" class="chip" data-pia="2500">$2,500</button>
+              <button type="button" class="chip" data-pia="3500">$3,500</button>
+              <button type="button" class="chip" data-pia="4150">$4,150</button>
+            </div>
+          </div>
+
+          <div id="singleHorizonField" class="field">
+            <div class="field-head">
+              <label for="horizonRange">Target horizon age</label>
+              <div class="stepper">
+                <button id="horizonDown" type="button" class="step-btn" aria-label="Decrease target age">−</button>
+                <output id="horizonOut" for="horizonRange">88</output>
+                <button id="horizonUp" type="button" class="step-btn" aria-label="Increase target age">+</button>
+              </div>
+            </div>
+            <input id="horizonRange" type="range" min="70" max="100" step="1" value="88" aria-label="Target horizon age">
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="returnRange">Real investment return (after inflation)</label>
+              <output id="returnOut" class="mono-out" for="returnRange">0.0% / yr</output>
+            </div>
+            <input id="returnRange" type="range" min="0" max="8" step="0.5" value="0" aria-label="Annual real investment return">
+            <div class="chip-row" role="group" aria-label="Investment return presets">
+              <button type="button" class="chip" data-ret="0">0%</button>
+              <button type="button" class="chip" data-ret="2">2%</button>
+              <button type="button" class="chip" data-ret="4">4%</button>
+              <button type="button" class="chip" data-ret="6">6%</button>
+            </div>
+          </div>
+
+          <div class="spousal-box">
+            <button id="spousalToggle" type="button" class="toggle-btn" aria-pressed="false" aria-controls="spousalPanel">
+              <span>Include spouse &amp; survivor protection</span>
+              <span id="spousalState" class="toggle-pill">Off</span>
+            </button>
+
+            <div id="spousalPanel" class="spousal-panel" hidden>
+              <div class="field compact">
+                <div class="field-head">
+                  <label for="spousePiaInput">Spouse's own FRA benefit (67)</label>
+                  <div class="num-wrap">
+                    <span class="unit" aria-hidden="true">$</span>
+                    <input id="spousePiaInput" type="number" min="0" max="5000" step="10" value="1000" inputmode="numeric">
+                  </div>
+                </div>
+                <input id="spousePiaRange" type="range" min="0" max="5000" step="50" value="1000" aria-label="Spouse FRA monthly benefit">
+              </div>
+
+              <div class="field compact">
+                <div class="field-head">
+                  <label for="primaryEndRange">Primary earner lifespan</label>
+                  <output id="primaryEndOut" class="mono-out" for="primaryEndRange">Age 80</output>
+                </div>
+                <input id="primaryEndRange" type="range" min="70" max="100" step="1" value="80" aria-label="Primary earner lifespan">
+              </div>
+
+              <div class="field compact">
+                <div class="field-head">
+                  <label for="spouseEndRange">Spouse lifespan</label>
+                  <output id="spouseEndOut" class="mono-out" for="spouseEndRange">Age 90</output>
+                </div>
+                <input id="spouseEndRange" type="range" min="70" max="100" step="1" value="90" aria-label="Spouse lifespan">
+              </div>
+              <p class="spousal-note">Assumes spouse claims at FRA (67) and receives up to 50% of primary's FRA PIA while both live (once primary files), or 100% of primary's earned benefit as survivor.</p>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="primary-btn" data-text="share">Share scenario</button>
+            <button id="resetBtn" type="button" class="ghost-btn" data-text="reset">Reset defaults</button>
+          </div>
+        </div>
+
+        <p id="disclaimer" class="disclaimer">
+          <strong>Local estimate only — not legal, tax, or financial advice.</strong>
+          Calculated locally using US Social Security Administration (SSA) rules for Full Retirement Age 67 (born 1960+; 2026 reference) in inflation-adjusted today's dollars, before federal/state income taxes or Medicare Part B premiums.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Assumptions</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="guide-section">
+      <h3>How to use this curve</h3>
+      <p>Enter your estimated <strong>Full Retirement Age (67) monthly benefit</strong> from your SSA statement. The chart compares cumulative payouts from claiming at <strong>62</strong>, <strong>67</strong>, or <strong>70</strong>.</p>
+      <p><strong>Drag, tap, or use Left/Right arrow keys</strong> on the curve to inspect exact totals at any age. Marked dots show <strong>breakeven crossover ages</strong> where waiting overtakes claiming earlier.</p>
+      <p>Toggle <strong>Real investment return</strong> to model opportunity cost if early checks are invested (or prevent portfolio withdrawals). Toggle <strong>Spouse &amp; survivor protection</strong> to see why waiting to 70 often lifts a surviving spouse's lifetime income.</p>
+    </section>
+
+    <section class="guide-section">
+      <h3>SSA rules &amp; legal notice (US)</h3>
+      <p><strong>Applicable region:</strong> United States Social Security retirement benefits for workers born <strong>1960 or later (FRA 67)</strong>, based on 2026 SSA statutory formulas.</p>
+      <p><strong>Reduction &amp; credits:</strong> Claiming at 62 (60 months early) reduces benefits by <strong>30%</strong> (5/9 of 1% per month for 36 months + 5/12 of 1% for 24 months). Delaying past 67 earns <strong>+8% per year</strong> (2/3 of 1% per month) up to <strong>+24% at age 70</strong>.</p>
+      <p><strong>Disclaimer:</strong> <strong>Local estimate only — not official legal, tax, or financial advice.</strong> Calculations stay 100% on your device; no income, COLA variation, WEP/GPO, earnings test before FRA, taxes, or Medicare premiums are modeled.</p>
+    </section>
+
+    <section class="guide-section">
+      <h3>Shareable links &amp; privacy</h3>
+      <p><strong>Share scenario</strong> creates a summary and link containing only anonymous calculator parameters in the URL fragment (<code>#pia=...</code>). <strong>Zero data is uploaded</strong> or stored on any server.</p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="us-ss-breakeven.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ss-breakeven&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">Explore TaiOne's other tools ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+</body>
+</html>
