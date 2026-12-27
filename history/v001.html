@@ -1,0 +1,1795 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Large-print US Social Security claiming age breakeven calculator comparing ages 62, 67 (FRA), and 70 with optional investment return and spousal survivor modeling.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Social Security Breakeven (US)">
+  <meta property="og:description" content="Zero-spam cumulative payout curve comparing claiming US Social Security at 62, 67 (FRA), and 70 with optional real return and spousal scenario.">
+  <title>Social Security Breakeven</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --muted: #58645b;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --line: #dedad0;
+  --chip-bg: #ebe8dc;
+  --c62: #b25b28;
+  --c67: #2c5d7c;
+  --c70: #23533d;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 28px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(24px, 4svh, 48px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 18px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+main {
+  width: min(100%, 64rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.top-bar {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.title-block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-row strong {
+  font-size: clamp(1.18rem, 2.5vw, 1.45rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.region-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.version-line {
+  font-size: .88rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.byline {
+  opacity: .85;
+}
+
+button, input[type="number"], #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: 12px;
+  background: var(--chip-bg);
+  padding: 8px 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter .12s ease, background-color .12s ease;
+}
+
+button:hover, #offline:hover { filter: brightness(.96); }
+button:active, #offline:active { filter: brightness(.88); }
+
+:focus-visible {
+  outline: 3px solid #246454;
+  outline-offset: 2px;
+}
+
+#help {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.error-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  background: #f9ebe7;
+  border: 1px solid #d59b8e;
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+
+.error-bar[hidden] { display: none; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 899px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.results-col, .controls-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.surface {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.chart-card {
+  padding: 14px 14px 12px;
+}
+
+.chart-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 3px solid currentColor;
+}
+
+.swatch.dash62 { border-top-style: dashed; }
+.swatch.dash67 { border-top-style: dotted; border-top-width: 3.5px; }
+
+.c62 { color: var(--c62); }
+.c67 { color: var(--c67); }
+.c70 { color: var(--c70); }
+
+.inspect-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 2.2rem;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.inspect-age {
+  font-weight: 700;
+  font-size: .95rem;
+  min-width: 6.5rem;
+}
+
+.inspect-vals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: .92rem;
+}
+
+.val-chip strong {
+  font-weight: 700;
+}
+
+.chart-wrap {
+  width: 100%;
+  touch-action: pan-y;
+  cursor: crosshair;
+  border-radius: 10px;
+}
+
+#curveChart {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.chart-hint {
+  margin: 6px 0 0;
+  font-size: .82rem;
+  color: var(--muted);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stat-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 4px solid currentColor;
+  border-radius: var(--radius);
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card.is-winner {
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+.stat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.stat-age {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.stat-tag {
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.stat-monthly {
+  font-size: clamp(1.22rem, 2.2vw, 1.44rem);
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.stat-total-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.stat-sub {
+  font-size: .84rem;
+  color: var(--muted);
+}
+
+.stat-total {
+  font-size: 1.05rem;
+}
+
+.win-badge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: currentColor;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.win-badge[hidden] { display: none; }
+
+.crossover-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .crossover-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cross-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cross-label {
+  font-size: .84rem;
+  color: var(--muted);
+}
+
+.cross-val {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.controls-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field.compact {
+  gap: 6px;
+}
+
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.field-head label {
+  font-weight: 600;
+  font-size: .98rem;
+}
+
+.num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.num-wrap input[type="number"] {
+  width: 4.8rem;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: right;
+  padding: 4px 0;
+}
+
+.unit, .unit-suffix {
+  font-size: .9rem;
+  color: var(--muted);
+}
+
+.mono-out {
+  font-weight: 700;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-height: 36px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper output {
+  min-width: 2.2rem;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.step-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: .92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.spousal-box {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toggle-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.toggle-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: .82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toggle-btn[aria-pressed="true"] .toggle-pill {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.spousal-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.spousal-panel[hidden] { display: none; }
+
+.spousal-note {
+  margin: 0;
+  font-size: .84rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.primary-btn {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.ghost-btn {
+  background: var(--chip-bg);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: .88rem;
+  line-height: 1.5;
+  color: var(--muted);
+  padding: 0 2px;
+}
+
+.disclaimer strong {
+  color: var(--ink);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 32rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: #262d294d;
+}
+
+dialog form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+dialog h2 { margin: 0; font-size: 1.25rem; }
+dialog h3 { margin: 1rem 0 .25rem; font-size: 1.02rem; }
+dialog p { margin: .25rem 0 .6rem; line-height: 1.55; }
+
+.guide-section {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: .6rem;
+  margin-bottom: .6rem;
+}
+
+dialog code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .9em;
+  background: var(--bg);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+dialog footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  font-size: .92rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .2rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+dialog footer a, dialog summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .82rem;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--chip-bg);
+  overflow-wrap: anywhere;
+  margin-top: .5rem;
+}
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem; }
+
+/* Release history inside Help */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--chip-bg); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* Top-layer toast with optional Undo button (R098 + R099) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .94rem;
+  max-width: min(92vw, 26rem);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+
+#toast:popover-open, #toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.toast-undo {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: .88rem;
+}
+
+.toast-undo[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-block">
+        <div class="title-row">
+          <strong data-text="appTitle">Social Security Breakeven</strong>
+          <span class="region-pill" data-text="regionBadge" aria-label="United States Social Security rules">US · SSA FRA 67</span>
+        </div>
+        <small class="version-line" dir="ltr"><span id="version">v001</span> · Beta <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Assumptions" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="errorBar" class="error-bar" role="alert" hidden>
+      <span id="errorMsg">Something unexpected happened.</span>
+      <button id="recoverBtn" type="button">Reset &amp; Reload</button>
+    </div>
+
+    <div class="workspace">
+      <section class="results-col" aria-label="Cumulative Payout Curve and Comparison">
+        <div class="surface chart-card">
+          <div class="chart-head">
+            <div class="legend" aria-label="Claiming strategies">
+              <span class="legend-item c62"><i class="swatch dash62" aria-hidden="true"></i>Age 62 (-30%)</span>
+              <span class="legend-item c67"><i class="swatch dash67" aria-hidden="true"></i>Age 67 (FRA)</span>
+              <span class="legend-item c70"><i class="swatch solid70" aria-hidden="true"></i>Age 70 (+24%)</span>
+            </div>
+            <div id="inspectBar" class="inspect-bar" aria-live="polite">
+              <span id="inspectAge" class="inspect-age">At Age 88</span>
+              <span class="inspect-vals">
+                <span class="val-chip c62">62: <strong id="inspect62">$546,000</strong></span>
+                <span class="val-chip c67">67: <strong id="inspect67">$630,000</strong></span>
+                <span class="val-chip c70">70: <strong id="inspect70">$669,600</strong></span>
+              </span>
+            </div>
+          </div>
+
+          <div id="chartWrap" class="chart-wrap" tabindex="0" role="slider" aria-label="Inspect cumulative payout by age" aria-valuemin="62" aria-valuemax="95" aria-valuenow="88" aria-valuetext="Age 88">
+            <svg id="curveChart" viewBox="0 0 640 320" aria-hidden="true"></svg>
+          </div>
+          <p class="chart-hint">Drag, tap, or use arrow keys on the chart to inspect any age. Values are in today's dollars.</p>
+        </div>
+
+        <div id="cards" class="summary-grid" aria-label="Strategy summary at target age">
+          <article id="card62" class="stat-card c62">
+            <div class="stat-top">
+              <span class="stat-age">Claim at 62</span>
+              <span class="stat-tag">Early · -30%</span>
+            </div>
+            <div id="mo62" class="stat-monthly">$1,750/mo</div>
+            <div class="stat-total-wrap">
+              <span id="totLabel62" class="stat-sub">Total by age 88</span>
+              <strong id="tot62" class="stat-total">$546,000</strong>
+            </div>
+            <span id="win62" class="win-badge" hidden>Highest</span>
+          </article>
+
+          <article id="card67" class="stat-card c67">
+            <div class="stat-top">
+              <span class="stat-age">Claim at 67</span>
+              <span class="stat-tag">FRA · 100%</span>
+            </div>
+            <div id="mo67" class="stat-monthly">$2,500/mo</div>
+            <div class="stat-total-wrap">
+              <span id="totLabel67" class="stat-sub">Total by age 88</span>
+              <strong id="tot67" class="stat-total">$630,000</strong>
+            </div>
+            <span id="win67" class="win-badge" hidden>Highest</span>
+          </article>
+
+          <article id="card70" class="stat-card c70">
+            <div class="stat-top">
+              <span class="stat-age">Claim at 70</span>
+              <span class="stat-tag">Delayed · +24%</span>
+            </div>
+            <div id="mo70" class="stat-monthly">$3,100/mo</div>
+            <div class="stat-total-wrap">
+              <span id="totLabel70" class="stat-sub">Total by age 88</span>
+              <strong id="tot70" class="stat-total">$669,600</strong>
+            </div>
+            <span id="win70" class="win-badge">Highest</span>
+          </article>
+        </div>
+
+        <div id="crossovers" class="surface crossover-strip" aria-label="Breakeven crossover ages">
+          <div class="cross-item">
+            <span class="cross-label">67 overtakes 62</span>
+            <strong id="be6267" class="cross-val">Age 78 yr 8 mo</strong>
+          </div>
+          <div class="cross-item">
+            <span class="cross-label">70 overtakes 62</span>
+            <strong id="be6270" class="cross-val">Age 80 yr 4 mo</strong>
+          </div>
+          <div class="cross-item">
+            <span class="cross-label">70 overtakes 67</span>
+            <strong id="be6770" class="cross-val">Age 82 yr 6 mo</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls-col" aria-label="Scenario inputs">
+        <div class="surface controls-card">
+          <div class="field">
+            <div class="field-head">
+              <label for="piaInput">Monthly benefit at FRA (Age 67)</label>
+              <div class="num-wrap">
+                <span class="unit" aria-hidden="true">$</span>
+                <input id="piaInput" type="number" min="500" max="5500" step="10" value="2500" inputmode="numeric">
+                <span class="unit-suffix" aria-hidden="true">/mo</span>
+              </div>
+            </div>
+            <input id="piaRange" type="range" min="500" max="5500" step="50" value="2500" aria-label="Monthly benefit at age 67 slider">
+            <div class="chip-row" role="group" aria-label="Benefit presets">
+              <button type="button" class="chip" data-pia="1800">$1,800</button>
+              <button type="button" class="chip" data-pia="2500">$2,500</button>
+              <button type="button" class="chip" data-pia="3500">$3,500</button>
+              <button type="button" class="chip" data-pia="4150">$4,150</button>
+            </div>
+          </div>
+
+          <div id="singleHorizonField" class="field">
+            <div class="field-head">
+              <label for="horizonRange">Target horizon age</label>
+              <div class="stepper">
+                <button id="horizonDown" type="button" class="step-btn" aria-label="Decrease target age">−</button>
+                <output id="horizonOut" for="horizonRange">88</output>
+                <button id="horizonUp" type="button" class="step-btn" aria-label="Increase target age">+</button>
+              </div>
+            </div>
+            <input id="horizonRange" type="range" min="70" max="100" step="1" value="88" aria-label="Target horizon age">
+          </div>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="returnRange">Real investment return (after inflation)</label>
+              <output id="returnOut" class="mono-out" for="returnRange">0.0% / yr</output>
+            </div>
+            <input id="returnRange" type="range" min="0" max="8" step="0.5" value="0" aria-label="Annual real investment return">
+            <div class="chip-row" role="group" aria-label="Investment return presets">
+              <button type="button" class="chip" data-ret="0">0%</button>
+              <button type="button" class="chip" data-ret="2">2%</button>
+              <button type="button" class="chip" data-ret="4">4%</button>
+              <button type="button" class="chip" data-ret="6">6%</button>
+            </div>
+          </div>
+
+          <div class="spousal-box">
+            <button id="spousalToggle" type="button" class="toggle-btn" aria-pressed="false" aria-controls="spousalPanel">
+              <span>Include spouse &amp; survivor protection</span>
+              <span id="spousalState" class="toggle-pill">Off</span>
+            </button>
+
+            <div id="spousalPanel" class="spousal-panel" hidden>
+              <div class="field compact">
+                <div class="field-head">
+                  <label for="spousePiaInput">Spouse's own FRA benefit (67)</label>
+                  <div class="num-wrap">
+                    <span class="unit" aria-hidden="true">$</span>
+                    <input id="spousePiaInput" type="number" min="0" max="5000" step="10" value="1000" inputmode="numeric">
+                  </div>
+                </div>
+                <input id="spousePiaRange" type="range" min="0" max="5000" step="50" value="1000" aria-label="Spouse FRA monthly benefit">
+              </div>
+
+              <div class="field compact">
+                <div class="field-head">
+                  <label for="primaryEndRange">Primary earner lifespan</label>
+                  <output id="primaryEndOut" class="mono-out" for="primaryEndRange">Age 80</output>
+                </div>
+                <input id="primaryEndRange" type="range" min="70" max="100" step="1" value="80" aria-label="Primary earner lifespan">
+              </div>
+
+              <div class="field compact">
+                <div class="field-head">
+                  <label for="spouseEndRange">Spouse lifespan</label>
+                  <output id="spouseEndOut" class="mono-out" for="spouseEndRange">Age 90</output>
+                </div>
+                <input id="spouseEndRange" type="range" min="70" max="100" step="1" value="90" aria-label="Spouse lifespan">
+              </div>
+              <p class="spousal-note">Assumes spouse claims at FRA (67) and receives up to 50% of primary's FRA PIA while both live (once primary files), or 100% of primary's earned benefit as survivor.</p>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="shareBtn" type="button" class="primary-btn" data-text="share">Share scenario</button>
+            <button id="resetBtn" type="button" class="ghost-btn" data-text="reset">Reset defaults</button>
+          </div>
+        </div>
+
+        <p id="disclaimer" class="disclaimer">
+          <strong>Local estimate only — not legal, tax, or financial advice.</strong>
+          Calculated locally using US Social Security Administration (SSA) rules for Full Retirement Age 67 (born 1960+; 2026 reference) in inflation-adjusted today's dollars, before federal/state income taxes or Medicare Part B premiums.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Assumptions</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="guide-section">
+      <h3>How to use this curve</h3>
+      <p>Enter your estimated <strong>Full Retirement Age (67) monthly benefit</strong> from your SSA statement. The chart compares cumulative payouts from claiming at <strong>62</strong>, <strong>67</strong>, or <strong>70</strong>.</p>
+      <p><strong>Drag, tap, or use Left/Right arrow keys</strong> on the curve to inspect exact totals at any age. Marked dots show <strong>breakeven crossover ages</strong> where waiting overtakes claiming earlier.</p>
+      <p>Toggle <strong>Real investment return</strong> to model opportunity cost if early checks are invested (or prevent portfolio withdrawals). Toggle <strong>Spouse &amp; survivor protection</strong> to see why waiting to 70 often lifts a surviving spouse's lifetime income.</p>
+    </section>
+
+    <section class="guide-section">
+      <h3>SSA rules &amp; legal notice (US)</h3>
+      <p><strong>Applicable region:</strong> United States Social Security retirement benefits for workers born <strong>1960 or later (FRA 67)</strong>, based on 2026 SSA statutory formulas.</p>
+      <p><strong>Reduction &amp; credits:</strong> Claiming at 62 (60 months early) reduces benefits by <strong>30%</strong> (5/9 of 1% per month for 36 months + 5/12 of 1% for 24 months). Delaying past 67 earns <strong>+8% per year</strong> (2/3 of 1% per month) up to <strong>+24% at age 70</strong>.</p>
+      <p><strong>Disclaimer:</strong> <strong>Local estimate only — not official legal, tax, or financial advice.</strong> Calculations stay 100% on your device; no income, COLA variation, WEP/GPO, earnings test before FRA, taxes, or Medicare premiums are modeled.</p>
+    </section>
+
+    <section class="guide-section">
+      <h3>Shareable links &amp; privacy</h3>
+      <p><strong>Share scenario</strong> creates a summary and link containing only anonymous calculator parameters in the URL fragment (<code>#pia=...</code>). <strong>Zero data is uploaded</strong> or stored on any server.</p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ss-breakeven&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">Explore TaiOne's other tools ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// US-focused release (Beta): en-US interface only.
+const messages = {
+  "en": {
+    "name": "English (US)",
+    "appTitle": "Social Security Breakeven",
+    "regionBadge": "US · SSA FRA 67",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "help": "Help & Assumptions",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "This offline HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "share": "Share scenario",
+    "reset": "Reset defaults",
+    "undo": "Undo",
+    "copiedToast": "Scenario summary and link copied",
+    "sharedToast": "Scenario shared",
+    "resetToast": "Defaults restored",
+    "undoneToast": "Previous scenario restored",
+    "shareUnavailable": "Could not copy automatically. Select the URL from your address bar."
+  }
+};
+
+function matchLanguage() {
+  return 'en';
+}
+
+function detectLanguage() {
+  return 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(function (root) {
+  const FRA = 67;
+  const CLAIM_AGES = [62, 67, 70];
+  const DEFAULTS = Object.freeze({
+    pia: 2500,
+    horizon: 88,
+    realReturn: 0,
+    spousal: false,
+    spousePia: 1000,
+    primaryEndAge: 80,
+    spouseEndAge: 90
+  });
+
+  function clamp(num, min, max, fallback) {
+    const n = Number(num);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function normalizeParams(raw) {
+    const input = raw && typeof raw === 'object' ? raw : {};
+    return {
+      pia: Math.round(clamp(input.pia, 500, 5500, DEFAULTS.pia) / 10) * 10,
+      horizon: Math.round(clamp(input.horizon, 70, 100, DEFAULTS.horizon)),
+      realReturn: Math.round(clamp(input.realReturn, 0, 8, DEFAULTS.realReturn) * 2) / 2,
+      spousal: Boolean(input.spousal),
+      spousePia: Math.round(clamp(input.spousePia, 0, 5000, DEFAULTS.spousePia) / 10) * 10,
+      primaryEndAge: Math.round(clamp(input.primaryEndAge, 70, 100, DEFAULTS.primaryEndAge)),
+      spouseEndAge: Math.round(clamp(input.spouseEndAge, 70, 100, DEFAULTS.spouseEndAge))
+    };
+  }
+
+  // Exact US SSA reduction & Delayed Retirement Credit factor for FRA = 67 (born 1960+).
+  // Early: 5/9% per month for first 36 months, 5/12% per month beyond 36 months (62 -> 70%).
+  // Delayed: 2/3% per month (+8%/yr) after FRA up to age 70 (70 -> 124%).
+  function benefitFactor(claimAge) {
+    const monthsDiff = Math.round((claimAge - FRA) * 12);
+    if (monthsDiff === 0) return 1;
+    if (monthsDiff < 0) {
+      const early = Math.min(60, -monthsDiff);
+      const first36 = Math.min(36, early);
+      const rest = Math.max(0, early - 36);
+      return Math.round((1 - first36 * (5 / 900) - rest * (5 / 1200)) * 1e6) / 1e6;
+    }
+    const delayed = Math.min(36, monthsDiff);
+    return Math.round((1 + delayed * (2 / 300)) * 1e6) / 1e6;
+  }
+
+  function formatAgeYearsMonths(ageFloat) {
+    if (!Number.isFinite(ageFloat)) return '—';
+    const totalMonths = Math.round(ageFloat * 12);
+    const yr = Math.floor(totalMonths / 12);
+    const mo = totalMonths % 12;
+    return mo === 0 ? `Age ${yr}` : `Age ${yr} yr ${mo} mo`;
+  }
+
+  function findCrossover(seriesEarlier, seriesLater, startAge, minMonth) {
+    for (let m = Math.max(1, minMonth); m < seriesEarlier.length; m++) {
+      const prevDiff = seriesLater[m - 1] - seriesEarlier[m - 1];
+      const currDiff = seriesLater[m] - seriesEarlier[m];
+      if (prevDiff < 0 && currDiff >= 0) {
+        const span = currDiff - prevDiff;
+        const frac = span > 0 ? -prevDiff / span : 0;
+        const exactMonths = (m - 1) + frac;
+        return {
+          month: exactMonths,
+          age: startAge + exactMonths / 12
+        };
+      }
+    }
+    return null;
+  }
+
+  function simulate(rawParams) {
+    const params = normalizeParams(rawParams);
+    const startAge = 62;
+    const evalAge = params.spousal
+      ? Math.max(params.primaryEndAge, params.spouseEndAge)
+      : params.horizon;
+    const maxAge = Math.min(100, Math.max(95, evalAge));
+    const totalMonths = (maxAge - startAge) * 12;
+    const mRate = params.realReturn > 0 ? Math.pow(1 + params.realReturn / 100, 1 / 12) - 1 : 0;
+
+    const monthlyByClaim = {
+      62: params.pia * benefitFactor(62),
+      67: params.pia * benefitFactor(67),
+      70: params.pia * benefitFactor(70)
+    };
+
+    // If primary dies before their planned claiming age, survivor benefit reflects earned credit at death.
+    const primaryDeathCreditFactor = benefitFactor(
+      Math.max(FRA, Math.min(70, params.primaryEndAge))
+    );
+
+    const series = {};
+    for (const claimAge of CLAIM_AGES) {
+      const arr = new Float64Array(totalMonths + 1);
+      const claimMonths = claimAge * 12;
+      const fraMonths = FRA * 12;
+      const primaryEndMonths = params.primaryEndAge * 12;
+      const spouseEndMonths = params.spouseEndAge * 12;
+      const primaryMonthly = monthlyByClaim[claimAge];
+      const primarySurvivorBase = params.primaryEndAge >= claimAge
+        ? primaryMonthly
+        : params.pia * primaryDeathCreditFactor;
+
+      let balance = 0;
+      arr[0] = 0;
+
+      for (let m = 0; m < totalMonths; m++) {
+        const ageMonths = startAge * 12 + m;
+        let payout = 0;
+
+        if (!params.spousal) {
+          payout = ageMonths >= claimMonths ? primaryMonthly : 0;
+        } else {
+          const pAlive = ageMonths < primaryEndMonths;
+          const sAlive = ageMonths < spouseEndMonths;
+          const pFiled = ageMonths >= claimMonths;
+          const sOwn = ageMonths >= fraMonths ? params.spousePia : 0;
+          const excessSpousal = (ageMonths >= fraMonths && pFiled)
+            ? Math.max(0, 0.5 * params.pia - params.spousePia)
+            : 0;
+
+          if (pAlive && sAlive) {
+            payout = (pFiled ? primaryMonthly : 0) + sOwn + excessSpousal;
+          } else if (!pAlive && sAlive) {
+            payout = ageMonths >= fraMonths
+              ? Math.max(params.spousePia, primarySurvivorBase)
+              : primarySurvivorBase;
+          } else if (pAlive && !sAlive) {
+            payout = pFiled ? Math.max(primaryMonthly, params.spousePia) : 0;
+          } else {
+            payout = 0;
+          }
+        }
+
+        balance = balance * (1 + mRate) + payout;
+        arr[m + 1] = balance;
+      }
+
+      series[claimAge] = arr;
+    }
+
+    const evalMonth = Math.min(totalMonths, Math.max(0, (evalAge - startAge) * 12));
+    const totalsAtEval = {
+      62: series[62][evalMonth],
+      67: series[67][evalMonth],
+      70: series[70][evalMonth]
+    };
+
+    let bestAge = 62;
+    let bestVal = totalsAtEval[62];
+    for (const age of [67, 70]) {
+      if (totalsAtEval[age] > bestVal + 1) {
+        bestVal = totalsAtEval[age];
+        bestAge = age;
+      }
+    }
+
+    const crossovers = {
+      '62_67': findCrossover(series[62], series[67], startAge, (67 - startAge) * 12 + 1),
+      '62_70': findCrossover(series[62], series[70], startAge, (70 - startAge) * 12 + 1),
+      '67_70': findCrossover(series[67], series[70], startAge, (70 - startAge) * 12 + 1)
+    };
+
+    return {
+      params,
+      startAge,
+      maxAge,
+      evalAge,
+      evalMonth,
+      monthlyByClaim,
+      series,
+      totalsAtEval,
+      bestAge,
+      crossovers
+    };
+  }
+
+  const api = {
+    FRA,
+    CLAIM_AGES,
+    DEFAULTS,
+    normalizeParams,
+    benefitFactor,
+    formatAgeYearsMonths,
+    simulate
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  } else {
+    root.SSCalc = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+'use strict';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const STORAGE_KEY = 'us-ss-breakeven.state';
+  const SCHEMA_VERSION = 1;
+
+  const dialog = document.querySelector('dialog');
+  const toast = el('toast');
+  const toastMsg = el('toastMsg');
+  const toastUndo = el('toastUndo');
+  const errorBar = el('errorBar');
+  const errorMsg = el('errorMsg');
+
+  let toastTimer = 0;
+  let undoState = null;
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    if (!toast) return;
+    toast.classList.remove('show');
+    if (toastUndo) toastUndo.hidden = true;
+    undoState = null;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }
+
+  function showToast(message, durationMs = 2000, onUndoSnapshot = null) {
+    if (!toast || !toastMsg) return;
+    clearTimeout(toastTimer);
+    toastMsg.textContent = String(message ?? '');
+    undoState = onUndoSnapshot;
+    if (toastUndo) toastUndo.hidden = !onUndoSnapshot;
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, durationMs);
+  }
+
+  function showFatalNotice(msg) {
+    if (!errorBar || !errorMsg) return;
+    errorMsg.textContent = msg;
+    errorBar.hidden = false;
+  }
+
+  window.addEventListener('error', () => {
+    showFatalNotice('Display error detected. Reset settings to recover.');
+  });
+  window.addEventListener('unhandledrejection', () => {
+    showFatalNotice('Unexpected error detected. Reset settings to recover.');
+  });
+
+  if (el('version') && typeof RELEASE === 'string') {
+    el('version').textContent = RELEASE;
+  }
+
+  const t = messages.en;
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    if (t[node.dataset.text]) node.textContent = t[node.dataset.text];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'us-ss-breakeven', v: ver, lang: 'en' });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  function loadSavedState() {
+    let raw = null;
+    try { raw = localStorage.getItem('archive:us-ss-breakeven:v001:' + STORAGE_KEY); } catch { return null; }
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== SCHEMA_VERSION) return null;
+      return SSCalc.normalizeParams(parsed);
+    } catch {
+      return null;
+    }
+  }
+
+  function saveState(params) {
+    try {
+      localStorage.setItem('archive:us-ss-breakeven:v001:' + STORAGE_KEY, JSON.stringify({
+        schemaVersion: SCHEMA_VERSION,
+        ...params
+      }));
+    } catch {}
+  }
+
+  function parseHashParams() {
+    const h = location.hash.replace(/^#/, '');
+    if (!h) return null;
+    const sp = new URLSearchParams(h);
+    if (![...sp.keys()].some(k => ['pia', 'horizon', 'ret', 'spousal', 'spia', 'pend', 'send'].includes(k))) {
+      return null;
+    }
+    return SSCalc.normalizeParams({
+      pia: sp.get('pia') ?? undefined,
+      horizon: sp.get('horizon') ?? undefined,
+      realReturn: sp.get('ret') ?? undefined,
+      spousal: sp.get('spousal') === '1' || sp.get('spousal') === 'true',
+      spousePia: sp.get('spia') ?? undefined,
+      primaryEndAge: sp.get('pend') ?? undefined,
+      spouseEndAge: sp.get('send') ?? undefined
+    });
+  }
+
+  function buildShareHash(params) {
+    const sp = new URLSearchParams();
+    sp.set('pia', String(params.pia));
+    sp.set('horizon', String(params.horizon));
+    sp.set('ret', String(params.realReturn));
+    if (params.spousal) {
+      sp.set('spousal', '1');
+      sp.set('spia', String(params.spousePia));
+      sp.set('pend', String(params.primaryEndAge));
+      sp.set('send', String(params.spouseEndAge));
+    }
+    return '#' + sp.toString();
+  }
+
+  const fmtDollar = n => '$' + Math.round(n).toLocaleString('en-US');
+  const fmtAxisDollar = n => {
+    if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+    if (n >= 1000) return '$' + Math.round(n / 1000) + 'k';
+    return '$' + Math.round(n);
+  };
+
+  let state = parseHashParams() || loadSavedState() || SSCalc.normalizeParams(SSCalc.DEFAULTS);
+  let inspectAge = state.spousal
+    ? Math.max(state.primaryEndAge, state.spouseEndAge)
+    : state.horizon;
+  let lastSim = null;
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    return node;
+  };
+
+  function updateInspectReadout(sim, ageYears) {
+    const clampedAge = Math.min(sim.maxAge, Math.max(sim.startAge, Math.round(ageYears)));
+    const monthIdx = Math.min(sim.series[62].length - 1, Math.max(0, (clampedAge - sim.startAge) * 12));
+    el('inspectAge').textContent = 'At Age ' + clampedAge;
+    el('inspect62').textContent = fmtDollar(sim.series[62][monthIdx]);
+    el('inspect67').textContent = fmtDollar(sim.series[67][monthIdx]);
+    el('inspect70').textContent = fmtDollar(sim.series[70][monthIdx]);
+
+    const wrap = el('chartWrap');
+    wrap.setAttribute('aria-valuemax', String(sim.maxAge));
+    wrap.setAttribute('aria-valuenow', String(clampedAge));
+    wrap.setAttribute(
+      'aria-valuetext',
+      `Age ${clampedAge}: 62 is ${fmtDollar(sim.series[62][monthIdx])}, 67 is ${fmtDollar(sim.series[67][monthIdx])}, 70 is ${fmtDollar(sim.series[70][monthIdx])}`
+    );
+
+    const line = el('scrubLine');
+    if (line) {
+      const padL = 56, padR = 18, w = 640 - padL - padR;
+      const x = padL + ((clampedAge - sim.startAge) / (sim.maxAge - sim.startAge)) * w;
+      line.setAttribute('x1', x.toFixed(1));
+      line.setAttribute('x2', x.toFixed(1));
+    }
+  }
+
+  function renderChart(sim) {
+    const svg = el('curveChart');
+    svg.replaceChildren();
+
+    const W = 640, H = 320;
+    const padL = 56, padR = 18, padT = 18, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const totalMonths = sim.series[62].length - 1;
+
+    let maxVal = 0;
+    for (const age of SSCalc.CLAIM_AGES) {
+      const last = sim.series[age][totalMonths];
+      if (last > maxVal) maxVal = last;
+    }
+    const niceStep = maxVal > 1_200_000 ? 500_000 : maxVal > 600_000 ? 250_000 : 200_000;
+    const yMax = Math.max(niceStep, Math.ceil((maxVal * 1.08) / niceStep) * niceStep);
+
+    const xOfMonth = m => padL + (m / totalMonths) * plotW;
+    const xOfAge = a => padL + ((a - sim.startAge) / (sim.maxAge - sim.startAge)) * plotW;
+    const yOfVal = v => padT + plotH - (v / yMax) * plotH;
+
+    // Horizontal gridlines
+    const yTicks = 4;
+    for (let i = 0; i <= yTicks; i++) {
+      const val = (yMax / yTicks) * i;
+      const y = yOfVal(val);
+      svg.append(svgEl('line', {
+        x1: padL, y1: y.toFixed(1), x2: W - padR, y2: y.toFixed(1),
+        stroke: i === 0 ? '#9da39e' : '#e4e1d6', 'stroke-width': i === 0 ? 1.5 : 1
+      }));
+      const txt = svgEl('text', {
+        x: padL - 8, y: (y + 4).toFixed(1),
+        'text-anchor': 'end', fill: '#58645b', 'font-size': 12
+      });
+      txt.textContent = fmtAxisDollar(val);
+      svg.append(txt);
+    }
+
+    // X-axis age labels
+    for (let a = 62; a <= sim.maxAge; a++) {
+      if (a === 62 || a === 67 || a === 70 || a % 5 === 0 || a === sim.maxAge) {
+        if (a === 65) continue;
+        const x = xOfAge(a);
+        svg.append(svgEl('line', {
+          x1: x.toFixed(1), y1: padT + plotH, x2: x.toFixed(1), y2: padT + plotH + 5,
+          stroke: '#9da39e', 'stroke-width': 1
+        }));
+        const lbl = svgEl('text', {
+          x: x.toFixed(1), y: H - 10,
+          'text-anchor': 'middle', fill: '#58645b', 'font-size': 12
+        });
+        lbl.textContent = String(a);
+        svg.append(lbl);
+      }
+    }
+
+    // Target horizon reference line
+    const hx = xOfAge(sim.evalAge);
+    svg.append(svgEl('line', {
+      x1: hx.toFixed(1), y1: padT, x2: hx.toFixed(1), y2: padT + plotH,
+      stroke: '#6c776e', 'stroke-width': 1.5, 'stroke-dasharray': '4 4'
+    }));
+    const hLbl = svgEl('text', {
+      x: Math.min(W - padR - 4, Math.max(padL + 4, hx)).toFixed(1),
+      y: padT + 12,
+      'text-anchor': hx > W - 90 ? 'end' : 'start',
+      fill: '#2c382f', 'font-size': 11, 'font-weight': 700
+    });
+    hLbl.textContent = ' Target ' + sim.evalAge;
+    svg.append(hLbl);
+
+    // Interactive scrub crosshair
+    const scrubX = xOfAge(Math.min(sim.maxAge, Math.max(sim.startAge, inspectAge)));
+    svg.append(svgEl('line', {
+      id: 'scrubLine',
+      x1: scrubX.toFixed(1), y1: padT, x2: scrubX.toFixed(1), y2: padT + plotH,
+      stroke: '#2c382f', 'stroke-width': 1.5, opacity: 0.45
+    }));
+
+    // Plot the three cumulative payout curves (sampled every 3 months + final month for crisp light DOM)
+    const styles = {
+      62: { color: '#b25b28', dash: '7 4', width: 2.8 },
+      67: { color: '#2c5d7c', dash: '2 4', width: 3.1 },
+      70: { color: '#23533d', dash: '', width: 3.2 }
+    };
+
+    for (const claimAge of SSCalc.CLAIM_AGES) {
+      const arr = sim.series[claimAge];
+      const pts = [];
+      for (let m = 0; m <= totalMonths; m += 3) {
+        pts.push(`${xOfMonth(m).toFixed(1)},${yOfVal(arr[m]).toFixed(1)}`);
+      }
+      if (totalMonths % 3 !== 0) {
+        pts.push(`${xOfMonth(totalMonths).toFixed(1)},${yOfVal(arr[totalMonths]).toFixed(1)}`);
+      }
+      const st = styles[claimAge];
+      const attrs = {
+        fill: 'none',
+        stroke: st.color,
+        'stroke-width': st.width,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        points: pts.join(' ')
+      };
+      if (st.dash) attrs['stroke-dasharray'] = st.dash;
+      svg.append(svgEl('polyline', attrs));
+    }
+
+    // Crossover dots
+    const markers = [
+      { key: '62_67', color: '#2c5d7c', label: '67>62' },
+      { key: '67_70', color: '#23533d', label: '70>67' }
+    ];
+    for (const mk of markers) {
+      const cross = sim.crossovers[mk.key];
+      if (!cross) continue;
+      const cx = xOfAge(cross.age);
+      const mFloor = Math.min(totalMonths, Math.max(0, Math.round(cross.month)));
+      const cy = yOfVal(sim.series[mk.key === '62_67' ? 67 : 70][mFloor]);
+      svg.append(svgEl('circle', {
+        cx: cx.toFixed(1), cy: cy.toFixed(1), r: 5.5,
+        fill: '#fffef9', stroke: mk.color, 'stroke-width': 2.5
+      }));
+    }
+  }
+
+  function render() {
+    const sim = SSCalc.simulate(state);
+    lastSim = sim;
+
+    // Sync controls without fighting active text edits
+    if (document.activeElement !== el('piaInput')) el('piaInput').value = String(state.pia);
+    el('piaRange').value = String(state.pia);
+    el('horizonRange').value = String(state.horizon);
+    el('horizonOut').textContent = String(state.horizon);
+    el('returnRange').value = String(state.realReturn);
+    el('returnOut').textContent = state.realReturn.toFixed(1) + '% / yr';
+
+    el('spousalToggle').setAttribute('aria-pressed', String(state.spousal));
+    el('spousalState').textContent = state.spousal ? 'On' : 'Off';
+    el('spousalPanel').hidden = !state.spousal;
+    el('singleHorizonField').hidden = state.spousal;
+
+    if (document.activeElement !== el('spousePiaInput')) el('spousePiaInput').value = String(state.spousePia);
+    el('spousePiaRange').value = String(state.spousePia);
+    el('primaryEndRange').value = String(state.primaryEndAge);
+    el('primaryEndOut').textContent = 'Age ' + state.primaryEndAge;
+    el('spouseEndRange').value = String(state.spouseEndAge);
+    el('spouseEndOut').textContent = 'Age ' + state.spouseEndAge;
+
+    for (const btn of document.querySelectorAll('[data-pia]')) {
+      btn.classList.toggle('is-active', Number(btn.dataset.pia) === state.pia);
+    }
+    for (const btn of document.querySelectorAll('[data-ret]')) {
+      btn.classList.toggle('is-active', Number(btn.dataset.ret) === state.realReturn);
+    }
+
+    // Strategy cards
+    for (const age of SSCalc.CLAIM_AGES) {
+      el('mo' + age).textContent = fmtDollar(sim.monthlyByClaim[age]) + '/mo';
+      el('totLabel' + age).textContent = state.spousal
+        ? 'Household by ' + sim.evalAge
+        : 'Total by age ' + sim.evalAge;
+      el('tot' + age).textContent = fmtDollar(sim.totalsAtEval[age]);
+      const isWinner = sim.bestAge === age;
+      el('card' + age).classList.toggle('is-winner', isWinner);
+      const badge = el('win' + age);
+      badge.hidden = !isWinner;
+      if (isWinner) badge.textContent = 'Highest at ' + sim.evalAge;
+    }
+
+    // Crossovers
+    const fmtCross = c => c ? SSCalc.formatAgeYearsMonths(c.age) : 'Not by age ' + sim.maxAge;
+    el('be6267').textContent = fmtCross(sim.crossovers['62_67']);
+    el('be6270').textContent = fmtCross(sim.crossovers['62_70']);
+    el('be6770').textContent = fmtCross(sim.crossovers['67_70']);
+
+    inspectAge = Math.min(sim.maxAge, Math.max(sim.startAge, inspectAge));
+    renderChart(sim);
+    updateInspectReadout(sim, inspectAge);
+  }
+
+  function applyState(next, syncInspect = false) {
+    state = SSCalc.normalizeParams(next);
+    if (syncInspect) {
+      inspectAge = state.spousal
+        ? Math.max(state.primaryEndAge, state.spouseEndAge)
+        : state.horizon;
+    }
+    saveState(state);
+    render();
+  }
+
+  // Input listeners
+  el('piaRange').addEventListener('input', e => applyState({ ...state, pia: e.target.value }));
+  el('piaInput').addEventListener('input', e => {
+    const val = Number(e.target.value);
+    if (Number.isFinite(val) && val >= 500 && val <= 5500) applyState({ ...state, pia: val });
+  });
+  el('piaInput').addEventListener('blur', () => applyState({ ...state, pia: el('piaInput').value }));
+
+  for (const btn of document.querySelectorAll('[data-pia]')) {
+    btn.addEventListener('click', () => applyState({ ...state, pia: Number(btn.dataset.pia) }));
+  }
+
+  el('horizonRange').addEventListener('input', e => applyState({ ...state, horizon: e.target.value }, true));
+  el('horizonDown').addEventListener('click', () => applyState({ ...state, horizon: state.horizon - 1 }, true));
+  el('horizonUp').addEventListener('click', () => applyState({ ...state, horizon: state.horizon + 1 }, true));
+
+  el('returnRange').addEventListener('input', e => applyState({ ...state, realReturn: e.target.value }));
+  for (const btn of document.querySelectorAll('[data-ret]')) {
+    btn.addEventListener('click', () => applyState({ ...state, realReturn: Number(btn.dataset.ret) }));
+  }
+
+  el('spousalToggle').addEventListener('click', () => {
+    applyState({ ...state, spousal: !state.spousal }, true);
+  });
+  el('spousePiaRange').addEventListener('input', e => applyState({ ...state, spousePia: e.target.value }));
+  el('spousePiaInput').addEventListener('input', e => {
+    const val = Number(e.target.value);
+    if (Number.isFinite(val) && val >= 0 && val <= 5000) applyState({ ...state, spousePia: val });
+  });
+  el('spousePiaInput').addEventListener('blur', () => applyState({ ...state, spousePia: el('spousePiaInput').value }));
+  el('primaryEndRange').addEventListener('input', e => applyState({ ...state, primaryEndAge: e.target.value }, true));
+  el('spouseEndRange').addEventListener('input', e => applyState({ ...state, spouseEndAge: e.target.value }, true));
+
+  // Chart pointer + keyboard scrubbing
+  function scrubFromClientX(clientX) {
+    if (!lastSim) return;
+    const svg = el('curveChart');
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((clientX - rect.left) / rect.width) * 640;
+    const padL = 56, padR = 18, plotW = 640 - padL - padR;
+    const ratio = Math.min(1, Math.max(0, (svgX - padL) / plotW));
+    inspectAge = Math.round(lastSim.startAge + ratio * (lastSim.maxAge - lastSim.startAge));
+    updateInspectReadout(lastSim, inspectAge);
+  }
+
+  const chartWrap = el('chartWrap');
+  let scrubbing = false;
+  chartWrap.addEventListener('pointerdown', e => {
+    scrubbing = true;
+    try { chartWrap.setPointerCapture(e.pointerId); } catch {}
+    scrubFromClientX(e.clientX);
+  });
+  chartWrap.addEventListener('pointermove', e => {
+    if (scrubbing || e.pointerType === 'mouse') scrubFromClientX(e.clientX);
+  });
+  chartWrap.addEventListener('pointerup', () => { scrubbing = false; });
+  chartWrap.addEventListener('pointercancel', () => { scrubbing = false; });
+  chartWrap.addEventListener('keydown', e => {
+    if (!lastSim) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); inspectAge = Math.max(lastSim.startAge, inspectAge - 1); updateInspectReadout(lastSim, inspectAge); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); inspectAge = Math.min(lastSim.maxAge, inspectAge + 1); updateInspectReadout(lastSim, inspectAge); }
+    else if (e.key === 'Home') { e.preventDefault(); inspectAge = lastSim.startAge; updateInspectReadout(lastSim, inspectAge); }
+    else if (e.key === 'End') { e.preventDefault(); inspectAge = lastSim.maxAge; updateInspectReadout(lastSim, inspectAge); }
+  });
+
+  // Share Scenario (R053 + R102: readable summary + URL hash, never bare URL)
+  el('shareBtn').addEventListener('click', async () => {
+    const sim = lastSim || SSCalc.simulate(state);
+    const hash = buildShareHash(state);
+    if (location.protocol !== 'file:') {
+      try { history.replaceState(null, '', hash); } catch {}
+    }
+    const baseUrl = location.protocol === 'file:'
+      ? 'https://peterkuo.github.io/us-ss-breakeven/' + hash
+      : location.origin + location.pathname + hash;
+    const summary = [
+      `US Social Security Breakeven (FRA 67 = ${fmtDollar(state.pia)}/mo, Return ${state.realReturn.toFixed(1)}%/yr${state.spousal ? ', Spousal ON' : ''}):`,
+      `• Claim 62 (${fmtDollar(sim.monthlyByClaim[62])}/mo): ${fmtDollar(sim.totalsAtEval[62])} by age ${sim.evalAge}`,
+      `• Claim 67 (${fmtDollar(sim.monthlyByClaim[67])}/mo): ${fmtDollar(sim.totalsAtEval[67])} by age ${sim.evalAge}`,
+      `• Claim 70 (${fmtDollar(sim.monthlyByClaim[70])}/mo): ${fmtDollar(sim.totalsAtEval[70])} by age ${sim.evalAge}`,
+      `Breakeven 67 vs 62: ${sim.crossovers['62_67'] ? SSCalc.formatAgeYearsMonths(sim.crossovers['62_67'].age) : 'None by ' + sim.maxAge} | 70 vs 67: ${sim.crossovers['67_70'] ? SSCalc.formatAgeYearsMonths(sim.crossovers['67_70'].age) : 'None by ' + sim.maxAge}`,
+      baseUrl
+    ].join('\n');
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Social Security Breakeven', text: summary, url: baseUrl });
+        showToast(t.sharedToast);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.copiedToast);
+        return;
+      } catch {}
+    }
+    showToast(t.shareUnavailable, 2600);
+  });
+
+  // Reset Defaults with 4.5s Undo toast (R099)
+  el('resetBtn').addEventListener('click', () => {
+    const prev = { ...state };
+    if (location.protocol !== 'file:' && location.hash) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    }
+    applyState(SSCalc.DEFAULTS, true);
+    showToast(t.resetToast, 4500, prev);
+  });
+
+  toastUndo.addEventListener('click', () => {
+    if (!undoState) return;
+    const restored = undoState;
+    hideToast();
+    applyState(restored, true);
+    showToast(t.undoneToast, 1800);
+  });
+
+  el('recoverBtn').addEventListener('click', () => {
+    try { localStorage.removeItem('archive:us-ss-breakeven:v001:' + STORAGE_KEY); } catch {}
+    if (errorBar) errorBar.hidden = true;
+    applyState(SSCalc.DEFAULTS, true);
+    showToast(t.resetToast, 2200);
+  });
+
+  el('help').addEventListener('click', () => dialog.showModal());
+  document.addEventListener('keydown', e => {
+    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !dialog.open) {
+        e.preventDefault();
+        dialog.showModal();
+      }
+    }
+  });
+
+  render();
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'us-ss-breakeven-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
