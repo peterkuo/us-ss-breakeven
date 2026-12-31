@@ -38,7 +38,8 @@ const messages = {
     "sharedToast": "Scenario shared",
     "resetToast": "Defaults restored",
     "undoneToast": "Previous scenario restored",
-    "shareUnavailable": "Could not copy automatically. Select the URL from your address bar."
+    "shareUnavailable": "Could not copy automatically. Select the URL from your address bar.",
+    "shareApp": "Share this app"
   }
 };
 
