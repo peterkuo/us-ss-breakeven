@@ -32,7 +32,10 @@ export function fixedHTML(html, version, license) {
       ''
     )
     .replace(
-      /<a href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer">[^<]*<\/a>/g,
+      // v002 shipped before the directory link was given an ID.
+      version === 'v002'
+        ? /<a href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer">[^<]*<\/a>/g
+        : /<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer">[^<]*<\/a>/g,
       ''
     );
   if (!/^v\d{3,}$/.test(version) || !html.includes("const RELEASE = '"+version+"';") ||

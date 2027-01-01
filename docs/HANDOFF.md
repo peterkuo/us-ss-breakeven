@@ -3,7 +3,7 @@
 ## 目標與使用情境
 - 地區分類：**(A) 硬法規／硬格式地區限定 App**，地區代碼 **`US`**（公開清單 `data-region="US"`）。
 - 產品定位：大字體、零理專推銷廣告（zero-advisor-spam）的美國社安金請領年齡損益平衡試算工具，比較 **62 歲（減額 -30%）**、**67 歲（FRA 100%）** 與 **70 歲（延遲積分 +24%）** 的累積領取曲線，並支援選配實質投資報酬率（機會成本）與配偶／遺屬保障情境。
-- 目前版本：`v001 · Beta`（美式英文 `en-US` 介面；轉正前採單語系例外）。
+- 目前版本：`v004 · Beta`（美式英文 `en-US` 介面；轉正前採單語系例外）。
 
 ## 施工前查核與適用條件
 - 查核日期：2026-12-26。
@@ -34,7 +34,21 @@
 
 ## GitHub 儲存庫與發布狀態
 - 儲存庫：`peterkuo/us-ss-breakeven`（公開 `main` 根目錄 GitHub Pages：`https://peterkuo.github.io/us-ss-breakeven/`）。
-- 已於 `v001` 首版（commit `a8c3efe891afa31014f8347121365eccf597fe14`）建立公開儲存庫並啟用 Pages，GitHub API 確認 `pages/builds` = `built`、`deployment` = `success`（註：本機環境直連 `*.github.io` 逾時，故線上 HTTP 實測待外部網路／實機開站核對）。
-- 已登記本機 `catalog.local` 並透過 `publish-app.mjs us-ss-breakeven --publish --queue` 送入 `webApps` 公關佇列（`directory_queue` 編號 `#184`，`status: pending`，待 `webApps` 專屬窗口執行 `flush` 合併收錄，標記 `data-region="US"` 與 `Beta`）。
+- `v001` 首版（`a8c3efe891afa31014f8347121365eccf597fe14`）建倉並啟用 Pages，`v002`（`68b2fb9`／`b7facff`）補 R105/R154 防護並封存至 `history/v002.html`，`v003`（`58d944d`／`35c5a40`）新增 `?` 內 `Share this app` 按鈕並更新 `history/index.json`。
+- 已登記本機 `catalog.local`（`v001` 曾投遞 `directory_queue` `#184`）。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+- 2026-12-29 (v003 本機候選，已併入 v004): T3 wave5 修正 `US-SS-BREAKEVEN-P2-001` 超界停算、`copyViaSelection`、`id="moreApps"`、`--top-gap: 12px` 與 `tools/history.mjs` v002 相容。
+- 2027-01-01 (v004): **A 軌 `calculator-kit` v1.1.0 同位取代完成並放行**
+  - **基準整合**：將本機 `26892f8`（`docs/LAW-SPEC.md` `R0-VERIFIED`）無衝突 rebase 至 `origin/main` `35c5a40`（`v003`），完整保留 `?` 內 `#helpShareApp`、`history/v002.html`、T3 wave5 全部修復與 `docs/REVIEW.md`；對照矩陣詳見 [MIGRATION-PARITY.md](MIGRATION-PARITY.md)。
+  - **引擎換代**：依 `docs/LAW-SPEC.md` 編譯產出 `calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/*`（`reviewDue: 2027-01-15` 不順延）、`tools/oracles/index.json`（11 組獨立 Oracle）、`tools/batch-profile.json`、`tools/batch-probes.mjs`（6 項 R230 檢查）；`calc.js` 改由 `CalculatorKit` 精確分數 `factorNum / 3600` 與確定性 DAG 驅動（修正 65/66 歲六位小數截斷至零誤差），保留實質報酬率與配偶／遺屬 U2 擴充與 `us-ss-breakeven.state`／`#pia=` 完整相容。
+  - **缺陷修復與視覺精修**：修復 `origin/main` `58d944d` 之 `window.prompt` lint 錯誤（改 `copyViaSelection` + Toast）、白底白字隱形 `.win-badge`（`currentColor` 陷阱）、`normalizeParams` 靜默 `$10` 舍入（改精確至分 `$0.01`）、`#spousePiaInput` 對等嚴格驗證、`button:disabled` 灰階態（`0.45`）、Y 軸整數刻度（`$0..$1M`）、`--c62: #a44f1f`（WCAG AA `5.09:1`）、`.toast-undo` `44px` 熱區、桌機 `1280×800` 零捲軸與手機 `<header>` `48px`。
+  - **驗收結果**：
+    - `check-law-spec.mjs us-ss-breakeven --require-r0-verified`：PASS（`R0-VERIFIED`）。
+    - 三方對拍：1,469 組（1,467 完全吻合、2 組 65/66 歲浮點截斷修正、`0` 未決差異）、11/11 Oracles、3/3 變形測試、4/4 突變攔截、儲存遷移與回退演練 PASS、`#fragment` 相容 PASS。
+    - `node --test tools/verify.mjs`：20/20 PASS；`node tools/state-test.mjs`：PASS。
+    - `verify-calc-app.mjs us-ss-breakeven --require-law-spec --smoke`：11/11 Oracles、6 項 R230、`stability-lint --strict` 0 error / 0 warn（1 info `scope-unconfirmed`）、`stability-smoke` 8/8 gates PASS。
+    - 無頭 Chrome（R221，隔離 Profile，禁下載）：雙端 0 溢位、0 錯誤、0 小按鈕、`file://offline.html` 正常。
+    - 獨立評審團 2.1：初評 `89/100`（1 P1 + 2 P2）→ 增量複驗 **`94 / 100`（0 P0 / 0 P1，放行）**。
+  - **跨專案提案（`audit.mjs submit`）**：`R337`（#3498：`batch-regression.mjs` comparison probe 支援 `maxBenefit`）、`R338`（#3499：清查 `helpShareApp` `window.prompt` 殘留與 `currentColor` 徽章陷阱）。
+  - **後續發布**：`git push origin main` 並執行 `publish-app.mjs us-ss-breakeven --sync --queue` 投遞 `directory-queue`。

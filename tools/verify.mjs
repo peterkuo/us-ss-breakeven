@@ -41,7 +41,7 @@ test('one portable file with same version and full license', () => {
   assert.ok(html.includes(read('version.js').trim()));
   const stripped = html
     .replace(/<a id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?[^"]*" target="_blank" rel="noopener noreferrer" data-text="feedback">[^<]*<\/a>/g, '')
-    .replace(/<a href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer">[^<]*<\/a>/g, '');
+    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer">[^<]*<\/a>/g, '');
   assert.doesNotMatch(stripped, /(?:href|src)\s*=|goatcounter|google-site-verification/i);
   assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=us-ss-breakeven&amp;lang=en"/);
   assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
@@ -359,4 +359,33 @@ test('SSA breakeven engine accuracy and invariants', () => {
   });
   assert.equal(simSpouse.bestAge, 70);
   assert.ok(simSpouse.totalsAtEval[70] > simSpouse.totalsAtEval[62]);
+
+  // Exact rational factors for ages 65 and 66 (13/15 and 14/15 via calculator-kit numerator/3600)
+  assert.equal(SSCalc.benefitFactorNumerator(62), 2520n);
+  assert.equal(SSCalc.benefitFactorNumerator(64), 2880n);
+  assert.equal(SSCalc.benefitFactorNumerator(65), 3120n);
+  assert.equal(SSCalc.benefitFactorNumerator(66), 3360n);
+  assert.equal(SSCalc.benefitFactorNumerator(67), 3600n);
+  assert.equal(SSCalc.benefitFactorNumerator(70), 4464n);
+  assert.equal(SSCalc.descriptor.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(SSCalc.kit.ENGINE_VERSION, '1.1.0');
+  assert.equal(sim0.kitSnapshot.outputs.total62NominalUsd, 54600000n);
+  assert.equal(sim0.kitSnapshot.outputs.total67NominalUsd, 63000000n);
+  assert.equal(sim0.kitSnapshot.outputs.total70NominalUsd, 66960000n);
+  assert.equal(sim0.kitSnapshot.outputs.breakeven6267AgeCentiYears, 7867n);
+  assert.equal(sim0.kitSnapshot.outputs.bestNominalPlan.winnerIds[0], 'age70');
+
+  // Exact cent precision preserved (no silent $10 rounding divergence)
+  const exactPia = SSCalc.normalizeParams({ pia: 2534.5, spousePia: 1234.56 });
+  assert.equal(exactPia.pia, 2534.5);
+  assert.equal(exactPia.spousePia, 1234.56);
+});
+
+test('Help dialog preserves Share this app and #moreApps directory link', () => {
+  const html = read('index.html');
+  assert.match(html, /<dialog\b[\s\S]*?id="helpShareApp"[\s\S]*?<\/dialog>/);
+  assert.match(html, /<dialog\b[\s\S]*?id="moreApps"[\s\S]*?<\/dialog>/);
+  assert.match(html, /id="lawWindowNote"/);
+  assert.match(html, /src="\.\/calc-kit\.js"/);
+  assert.match(html, /src="\.\/calc-descriptor\.js"/);
 });

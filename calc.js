@@ -1,7 +1,18 @@
 'use strict';
 
 (function (root) {
-  const FRA = 67;
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const kit = isNode ? require('./calc-kit.js') : root.CalculatorKit;
+  const descriptor = isNode ? require('./calc-descriptor.js') : root.CalculatorDescriptor;
+
+  if (!kit || !descriptor) {
+    throw new Error('Missing CalculatorKit or CalculatorDescriptor runtime.');
+  }
+
+  const engine = kit.createCalculatorEngine(descriptor);
+  const ruleParams = descriptor.params[descriptor.ruleSets[0].paramsRef];
+  const FRA = Number(ruleParams.fraYears);
+  const FACTOR_DEN = BigInt(ruleParams.factorDen);
   const CLAIM_AGES = [62, 67, 70];
   const DEFAULTS = Object.freeze({
     pia: 2500,
@@ -22,30 +33,51 @@
   function normalizeParams(raw) {
     const input = raw && typeof raw === 'object' ? raw : {};
     return {
-      pia: Math.round(clamp(input.pia, 500, 5500, DEFAULTS.pia) / 10) * 10,
+      pia: Math.round(clamp(input.pia, 500, 5500, DEFAULTS.pia) * 100) / 100,
       horizon: Math.round(clamp(input.horizon, 70, 100, DEFAULTS.horizon)),
       realReturn: Math.round(clamp(input.realReturn, 0, 8, DEFAULTS.realReturn) * 2) / 2,
       spousal: Boolean(input.spousal),
-      spousePia: Math.round(clamp(input.spousePia, 0, 5000, DEFAULTS.spousePia) / 10) * 10,
+      spousePia: Math.round(clamp(input.spousePia, 0, 5000, DEFAULTS.spousePia) * 100) / 100,
       primaryEndAge: Math.round(clamp(input.primaryEndAge, 70, 100, DEFAULTS.primaryEndAge)),
       spouseEndAge: Math.round(clamp(input.spouseEndAge, 70, 100, DEFAULTS.spouseEndAge))
     };
   }
 
+  function centsToDollars(minorBigInt) {
+    return Number(minorBigInt) / 100;
+  }
+
   // Exact US SSA reduction & Delayed Retirement Credit factor for FRA = 67 (born 1960+).
-  // Early: 5/9% per month for first 36 months, 5/12% per month beyond 36 months (62 -> 70%).
-  // Delayed: 2/3% per month (+8%/yr) after FRA up to age 70 (70 -> 124%).
-  function benefitFactor(claimAge) {
-    const monthsDiff = Math.round((claimAge - FRA) * 12);
-    if (monthsDiff === 0) return 1;
-    if (monthsDiff < 0) {
-      const early = Math.min(60, -monthsDiff);
-      const first36 = Math.min(36, early);
-      const rest = Math.max(0, early - 36);
-      return Math.round((1 - first36 * (5 / 900) - rest * (5 / 1200)) * 1e6) / 1e6;
+  // Backed by CalculatorKit deterministic DAG (exact numerator over 3600 = lcm(900, 1200, 300)).
+  function benefitFactorNumerator(claimAge) {
+    const ageNum = Number(claimAge);
+    if (Number.isInteger(ageNum) && ageNum >= 62 && ageNum <= 70) {
+      const res = engine.evaluate({
+        piaMonthlyUsd: '2000.00',
+        claimAgeYears: String(ageNum),
+        horizonAgeYears: '88'
+      });
+      if (res.actionsAllowed) {
+        return res.snapshot.outputs.factorNum;
+      }
     }
-    const delayed = Math.min(36, monthsDiff);
-    return Math.round((1 + delayed * (2 / 300)) * 1e6) / 1e6;
+    const monthsDiff = Math.round((ageNum - FRA) * 12);
+    if (monthsDiff === 0) return FACTOR_DEN;
+    if (monthsDiff < 0) {
+      const early = Math.min(Number(ruleParams.earlyMaxMonths), -monthsDiff);
+      const t1Max = Number(ruleParams.earlyTier1MaxMonths);
+      const first36 = Math.min(t1Max, early);
+      const rest = Math.max(0, early - t1Max);
+      return FACTOR_DEN
+        - BigInt(first36) * BigInt(ruleParams.earlyTier1StepNum)
+        - BigInt(rest) * BigInt(ruleParams.earlyTier2StepNum);
+    }
+    const delayed = Math.min(Number(ruleParams.delayedMaxMonths), monthsDiff);
+    return FACTOR_DEN + BigInt(delayed) * BigInt(ruleParams.delayedStepNum);
+  }
+
+  function benefitFactor(claimAge) {
+    return Number(benefitFactorNumerator(claimAge)) / Number(FACTOR_DEN);
   }
 
   function formatAgeYearsMonths(ageFloat) {
@@ -83,10 +115,20 @@
     const totalMonths = (maxAge - startAge) * 12;
     const mRate = params.realReturn > 0 ? Math.pow(1 + params.realReturn / 100, 1 / 12) - 1 : 0;
 
+    // Evaluate locked deterministic statutory rules via CalculatorKit DAG.
+    const kitEval = engine.evaluate({
+      piaMonthlyUsd: params.pia.toFixed(2),
+      claimAgeYears: String(FRA),
+      horizonAgeYears: String(params.horizon)
+    });
+    if (!kitEval.actionsAllowed) {
+      throw new Error('Statutory SSA engine rejected input: ' + kitEval.reason);
+    }
+    const kitOut = kitEval.snapshot.outputs;
     const monthlyByClaim = {
-      62: params.pia * benefitFactor(62),
-      67: params.pia * benefitFactor(67),
-      70: params.pia * benefitFactor(70)
+      62: centsToDollars(kitOut.monthly62Usd),
+      67: centsToDollars(kitOut.monthly67Usd),
+      70: centsToDollars(kitOut.monthly70Usd)
     };
 
     // If primary dies before their planned claiming age, survivor benefit reflects earned credit at death.
@@ -176,7 +218,10 @@
       series,
       totalsAtEval,
       bestAge,
-      crossovers
+      crossovers,
+      lawMeta: descriptor.LAW_META,
+      reviewNotice: kitEval.reviewNotice,
+      kitSnapshot: kitEval.snapshot
     };
   }
 
@@ -184,13 +229,17 @@
     FRA,
     CLAIM_AGES,
     DEFAULTS,
+    kit,
+    descriptor,
+    engine,
     normalizeParams,
+    benefitFactorNumerator,
     benefitFactor,
     formatAgeYearsMonths,
     simulate
   };
 
-  if (typeof module !== 'undefined' && module.exports) {
+  if (isNode) {
     module.exports = api;
   } else {
     root.SSCalc = api;

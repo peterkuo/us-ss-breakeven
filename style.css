@@ -7,19 +7,19 @@
   --accent-ink: #ffffff;
   --line: #dedad0;
   --chip-bg: #ebe8dc;
-  --c62: #b25b28;
+  --c62: #a44f1f;
   --c67: #2c5d7c;
   --c70: #23533d;
   --radius: 14px;
   --tap-min: 44px;
-  --top-gap: 28px;
+  --top-gap: 20px;
   font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--ink);
 }
 
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(24px, 4svh, 48px); }
+  :root { --top-gap: clamp(16px, 2.5svh, 30px); }
 }
 
 @media (max-height: 500px) {
@@ -64,7 +64,34 @@ main {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
+}
+
+@media (max-width: 600px) {
+  .title-block {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  .title-row {
+    display: contents;
+  }
+  .title-row strong {
+    width: 100%;
+    font-size: 1.12rem;
+    line-height: 1.2;
+    order: 1;
+  }
+  .region-pill {
+    order: 3;
+    font-size: .72rem;
+    padding: 1px 7px;
+  }
+  .version-line {
+    order: 2;
+    font-size: .8rem;
+  }
 }
 
 .title-row strong {
@@ -116,6 +143,7 @@ button, #offline {
 
 button:hover, #offline:hover { filter: brightness(.96); }
 button:active, #offline:active { filter: brightness(.88); }
+button:disabled { opacity: .45; cursor: not-allowed; filter: none; }
 
 :focus-visible {
   outline: 3px solid #246454;
@@ -293,20 +321,32 @@ button:active, #offline:active { filter: brightness(.88); }
 
 .stat-top {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+@media (max-width: 600px) {
+  .stat-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    gap: 6px;
+  }
 }
 
 .stat-age {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: .98rem;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .stat-tag {
-  font-size: .8rem;
+  font-size: .78rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .stat-monthly {
@@ -318,18 +358,29 @@ button:active, #offline:active { filter: brightness(.88); }
 
 .stat-total-wrap {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
   margin-top: 2px;
   padding-top: 6px;
   border-top: 1px solid var(--line);
   color: var(--ink);
 }
 
+@media (max-width: 600px) {
+  .stat-total-wrap {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    gap: 6px;
+  }
+}
+
 .stat-sub {
-  font-size: .84rem;
+  font-size: .8rem;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .stat-total {
@@ -338,14 +389,19 @@ button:active, #offline:active { filter: brightness(.88); }
 
 .win-badge {
   align-self: flex-start;
-  margin-top: 2px;
-  padding: 2px 8px;
+  margin-top: 4px;
+  padding: 2px 9px;
   border-radius: 999px;
-  background: currentColor;
+  background: var(--accent);
   color: #fff;
   font-size: .75rem;
   font-weight: 700;
+  letter-spacing: .01em;
 }
+
+.stat-card.c62 .win-badge { background: var(--c62); }
+.stat-card.c67 .win-badge { background: var(--c67); }
+.stat-card.c70 .win-badge { background: var(--c70); }
 
 .win-badge[hidden] { display: none; }
 
@@ -713,8 +769,8 @@ dialog pre {
 
 .toast-undo {
   min-width: 44px;
-  min-height: 36px;
-  padding: 4px 12px;
+  min-height: 44px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -724,6 +780,30 @@ dialog pre {
 
 .toast-undo[hidden] { display: none; }
 
+.entry-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: .84rem;
+  font-weight: 600;
+  color: #8c2f1f;
+}
+
+.entry-hint[hidden] { display: none; }
+
+.law-window-note {
+  font-size: .84rem;
+  color: var(--muted);
+}
+
+.results-col.is-retracted {
+  display: none !important;
+}
+
+.workspace.is-retracted {
+  grid-template-columns: minmax(0, 34rem);
+  justify-content: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -731,4 +811,8 @@ dialog pre {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+@media (max-width: 600px) {
+  :root { --top-gap: 12px; }
 }

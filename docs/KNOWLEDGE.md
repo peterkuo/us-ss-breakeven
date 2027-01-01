@@ -1,6 +1,6 @@
 # us-ss-breakeven 專案知識庫
 
-> 最後壓縮日期：2026-12-26
+> 最後壓縮日期：2027-01-01
 > 本檔為 `us-ss-breakeven` 專案專屬知識（隨專案 Git 保存，換任何 AI 皆可無痛接手）。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -30,6 +30,9 @@
 
 ### 關鍵決策
 - `2026-12-26`｜將計算引擎獨立為 `calc.js`｜同時供前端頁面、`tools/verify.mjs` 單元測試與 `tools/state-test.mjs` 狀態機不變量測試共用，確保 UI 與數學公式零分歧。
+- `2027-01-01`｜`v004` A 軌 `calculator-kit` 同位取代｜`calc.js` 改包一層 `CalculatorKit.createCalculatorEngine(CalculatorDescriptor)`（精確分數 `factorNum / 3600`、`reviewDue: 2027-01-15` 不順延），保留實質報酬率與配偶／遺屬 U2 擴充；`compare.cost` 以「相對最高累積給付之機會成本缺口」表達（因 `batch-regression.mjs` comparison probe 暫僅斷言 `Math.min`，已提 `R337`）。
+- `2027-01-01`｜踩坑紀錄｜(1) CSS `.win-badge { background: currentColor; color: #fff; }` 會自取 `#fff` 導致白底白字隱形，須明指定各策略色；(2) `parseStrictInputNumber` 解析 USD 須用 `group: ','`，不可先 `replace(',', '.')`（會將 `2,500` 誤判為 `2.5`）；(3) `origin/main` 批次 `helpShareApp` 含 `window.prompt` 觸發 lint 錯誤，改用 `copyViaSelection` + Toast（已提 `R338`）。
+- `2027-01-01`｜移除靜默 `$10` 舍入｜`normalizeParams` 原將 `pia`/`spousePia` 四捨五入至 `$10`，造成輸入 `2534` 顯示與實算分歧；`v004` 改精確至分（`$0.01`）對齊 `calculator-kit` `moneyDigits: 2`。
 
 ### 🚫 故意不做／已否決方案
 - `2026-12-26`｜不要求輸入出生年月日換算月份微調 FRA，先以 1960 年後主流的 FRA 67 為唯一基準（80/20 MVP 克制）；也不納入聯邦稅率／IRMAA 健保費扣除以維持主畫面簡潔。

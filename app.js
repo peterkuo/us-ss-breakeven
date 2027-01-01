@@ -71,6 +71,11 @@
     const params = new URLSearchParams({ app: 'us-ss-breakeven', v: ver, lang: 'en' });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  const lawWindowNote = el('lawWindowNote');
+  if (lawWindowNote && SSCalc.descriptor?.LAW_META) {
+    const lm = SSCalc.descriptor.LAW_META;
+    lawWindowNote.textContent = `Rule window: ${lm.effectiveFrom} to ${lm.effectiveTo} · Review due: ${lm.reviewDue} · Engine: calculator-kit ${SSCalc.kit.ENGINE_VERSION}`;
+  }
 
   function loadSavedState() {
     let raw = null;
@@ -128,7 +133,7 @@
 
   const fmtDollar = n => '$' + Math.round(n).toLocaleString('en-US');
   const fmtAxisDollar = n => {
-    if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1) + 'M';
+    if (n >= 1_000_000) return '$' + (n / 1_000_000).toFixed(2).replace(/\.?0+$/, '') + 'M';
     if (n >= 1000) return '$' + Math.round(n / 1000) + 'k';
     return '$' + Math.round(n);
   };
@@ -186,17 +191,19 @@
       const last = sim.series[age][totalMonths];
       if (last > maxVal) maxVal = last;
     }
-    const niceStep = maxVal > 1_200_000 ? 500_000 : maxVal > 600_000 ? 250_000 : 200_000;
-    const yMax = Math.max(niceStep, Math.ceil((maxVal * 1.08) / niceStep) * niceStep);
+    const targetTop = Math.max(100_000, maxVal * 1.06);
+    const stepCandidates = [50_000, 100_000, 200_000, 250_000, 500_000, 1_000_000, 2_000_000];
+    let niceStep = stepCandidates.find(s => Math.ceil(targetTop / s) <= 5) || 2_000_000;
+    const yTicks = Math.max(2, Math.ceil(targetTop / niceStep));
+    const yMax = yTicks * niceStep;
 
     const xOfMonth = m => padL + (m / totalMonths) * plotW;
     const xOfAge = a => padL + ((a - sim.startAge) / (sim.maxAge - sim.startAge)) * plotW;
     const yOfVal = v => padT + plotH - (v / yMax) * plotH;
 
     // Horizontal gridlines
-    const yTicks = 4;
     for (let i = 0; i <= yTicks; i++) {
-      const val = (yMax / yTicks) * i;
+      const val = niceStep * i;
       const y = yOfVal(val);
       svg.append(svgEl('line', {
         x1: padL, y1: y.toFixed(1), x2: W - padR, y2: y.toFixed(1),
@@ -235,12 +242,13 @@
       stroke: '#6c776e', 'stroke-width': 1.5, 'stroke-dasharray': '4 4'
     }));
     const hLbl = svgEl('text', {
-      x: Math.min(W - padR - 4, Math.max(padL + 4, hx)).toFixed(1),
+      x: Math.min(W - padR - 4, Math.max(padL + 4, hx + (hx > W - 90 ? -4 : 4))).toFixed(1),
       y: padT + 12,
       'text-anchor': hx > W - 90 ? 'end' : 'start',
-      fill: '#2c382f', 'font-size': 11, 'font-weight': 700
+      fill: '#2c382f', 'font-size': 11, 'font-weight': 700,
+      stroke: '#fffef9', 'stroke-width': 3, 'paint-order': 'stroke'
     });
-    hLbl.textContent = ' Target ' + sim.evalAge;
+    hLbl.textContent = 'Target ' + sim.evalAge;
     svg.append(hLbl);
 
     // Interactive scrub crosshair
@@ -253,7 +261,7 @@
 
     // Plot the three cumulative payout curves (sampled every 3 months + final month for crisp light DOM)
     const styles = {
-      62: { color: '#b25b28', dash: '7 4', width: 2.8 },
+      62: { color: '#a44f1f', dash: '7 4', width: 2.8 },
       67: { color: '#2c5d7c', dash: '2 4', width: 3.1 },
       70: { color: '#23533d', dash: '', width: 3.2 }
     };
@@ -354,7 +362,67 @@
     updateInspectReadout(sim, inspectAge);
   }
 
+  let piaOutOfRange = false;
+  let spouseOutOfRange = false;
+
+  function syncRetractedState() {
+    const anyBad = piaOutOfRange || (state.spousal && spouseOutOfRange);
+    for (const col of document.querySelectorAll('.results-col')) {
+      col.classList.toggle('is-retracted', anyBad);
+    }
+    const ws = document.querySelector('.workspace');
+    if (ws) ws.classList.toggle('is-retracted', anyBad);
+    const shareBtn = el('shareBtn');
+    if (shareBtn) shareBtn.disabled = anyBad;
+  }
+
+  function setFieldError(inputId, hintId, msg, bad) {
+    const field = el(inputId);
+    if (field) field.setAttribute('aria-invalid', String(bad));
+    let note = el(hintId);
+    if (!note && field) {
+      note = document.createElement('small');
+      note.id = hintId;
+      note.className = 'entry-hint';
+      note.setAttribute('role', 'alert');
+      const anchor = field.closest('.field-head') || field.parentElement;
+      anchor?.after(note);
+    }
+    if (note) {
+      note.hidden = !bad;
+      note.textContent = msg;
+    }
+  }
+
+  function setPiaError(bad) {
+    piaOutOfRange = Boolean(bad);
+    setFieldError('piaInput', 'entryHint', 'Enter a monthly benefit between $500 and $5,500.', piaOutOfRange);
+    syncRetractedState();
+  }
+
+  function setSpousePiaError(bad) {
+    spouseOutOfRange = Boolean(bad);
+    setFieldError('spousePiaInput', 'spouseEntryHint', "Enter a spouse's monthly benefit between $0 and $5,000.", spouseOutOfRange);
+    syncRetractedState();
+  }
+
+  function parseUsdRange(rawText, minCents, maxCents) {
+    const parsed = SSCalc.kit.parseStrictInputNumber(String(rawText ?? ''), {
+      digits: 2,
+      decimal: '.',
+      group: ',',
+      allowGrouping: true,
+      signed: false,
+      min: minCents,
+      max: maxCents
+    });
+    if (parsed.status !== 'ok') return null;
+    return Number(parsed.value) / 100;
+  }
+
   function applyState(next, syncInspect = false) {
+    setPiaError(false);
+    setSpousePiaError(false);
     state = SSCalc.normalizeParams(next);
     if (syncInspect) {
       inspectAge = state.spousal
@@ -368,10 +436,27 @@
   // Input listeners
   el('piaRange').addEventListener('input', e => applyState({ ...state, pia: e.target.value }));
   el('piaInput').addEventListener('input', e => {
-    const val = Number(e.target.value);
-    if (Number.isFinite(val) && val >= 500 && val <= 5500) applyState({ ...state, pia: val });
+    const val = parseUsdRange(e.target.value, 50000n, 550000n);
+    if (val === null) {
+      setPiaError(true);
+      return;
+    }
+    setPiaError(false);
+    state = SSCalc.normalizeParams({ ...state, pia: val });
+    saveState(state);
+    render();
   });
-  el('piaInput').addEventListener('blur', () => applyState({ ...state, pia: el('piaInput').value }));
+  el('piaInput').addEventListener('blur', () => {
+    const val = parseUsdRange(el('piaInput').value, 50000n, 550000n);
+    if (val === null) {
+      setPiaError(true);
+      return;
+    }
+    setPiaError(false);
+    state = SSCalc.normalizeParams({ ...state, pia: val });
+    saveState(state);
+    render();
+  });
 
   for (const btn of document.querySelectorAll('[data-pia]')) {
     btn.addEventListener('click', () => applyState({ ...state, pia: Number(btn.dataset.pia) }));
@@ -391,10 +476,27 @@
   });
   el('spousePiaRange').addEventListener('input', e => applyState({ ...state, spousePia: e.target.value }));
   el('spousePiaInput').addEventListener('input', e => {
-    const val = Number(e.target.value);
-    if (Number.isFinite(val) && val >= 0 && val <= 5000) applyState({ ...state, spousePia: val });
+    const val = parseUsdRange(e.target.value, 0n, 500000n);
+    if (val === null) {
+      setSpousePiaError(true);
+      return;
+    }
+    setSpousePiaError(false);
+    state = SSCalc.normalizeParams({ ...state, spousePia: val });
+    saveState(state);
+    render();
   });
-  el('spousePiaInput').addEventListener('blur', () => applyState({ ...state, spousePia: el('spousePiaInput').value }));
+  el('spousePiaInput').addEventListener('blur', () => {
+    const val = parseUsdRange(el('spousePiaInput').value, 0n, 500000n);
+    if (val === null) {
+      setSpousePiaError(true);
+      return;
+    }
+    setSpousePiaError(false);
+    state = SSCalc.normalizeParams({ ...state, spousePia: val });
+    saveState(state);
+    render();
+  });
   el('primaryEndRange').addEventListener('input', e => applyState({ ...state, primaryEndAge: e.target.value }, true));
   el('spouseEndRange').addEventListener('input', e => applyState({ ...state, spouseEndAge: e.target.value }, true));
 
@@ -466,6 +568,10 @@
         return;
       } catch {}
     }
+    if (copyViaSelection(summary)) {
+      showToast(t.copiedToast);
+      return;
+    }
     showToast(t.shareUnavailable, 2600);
   });
 
@@ -495,6 +601,27 @@
   });
 
   el('help').addEventListener('click', () => dialog.showModal());
+  const helpShareBtn = el('helpShareApp');
+  if (helpShareBtn && !helpShareBtn.dataset.boundShareApp) {
+    helpShareBtn.dataset.boundShareApp = '1';
+    helpShareBtn.addEventListener('click', async () => {
+      const u = (location.protocol === 'http:' || location.protocol === 'https:')
+        ? (location.origin + location.pathname)
+        : 'https://peterkuo.github.io/us-ss-breakeven/';
+      const title = document.title || 'Social Security Breakeven';
+      if (navigator.share) {
+        try { await navigator.share({ title, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(u); showToast(t.copiedToast); return; } catch {}
+      }
+      if (copyViaSelection(u)) {
+        showToast(t.copiedToast);
+        return;
+      }
+      showToast(t.shareUnavailable, 2600);
+    });
+  }
   document.addEventListener('keydown', e => {
     if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const tag = document.activeElement?.tagName;
@@ -508,16 +635,20 @@
   render();
 })();
 
-;(() => {
-  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
-  if (!b || b.dataset.boundShareApp) return;
-  b.dataset.boundShareApp = '1';
-  b.addEventListener('click', async () => {
-    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
-    const title = document.title || '';
-    try {
-      if (navigator.share) { await navigator.share({ title, url: u }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
-  });
-})();
+function copyViaSelection(text) {
+  const field = document.createElement('textarea');
+  const focus = document.activeElement;
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  try {
+    (document.querySelector('dialog:modal') || document.body).append(field);
+    field.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    focus?.focus({ preventScroll: true });
+  }
+}

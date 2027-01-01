@@ -1,0 +1,528 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "us-ss-breakeven",
+  "cases": [
+    {
+      "id": "US-SSA-2000-AGE62",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC.md Case 1",
+        "SSA S1 agereduction.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "62",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "factorNum": "2520",
+        "factorBasisPoints": "7000",
+        "monthlyBenefitUsd": "140000"
+      },
+      "derivation": [
+        "monthsEarly = (67 - 62) * 12 = 60 months",
+        "reduction = 36 * (5/900) + 24 * (5/1200) = 0.20 + 0.10 = 0.30",
+        "factor = 1 - 0.30 = 0.70 = 2520/3600 (7000 bps)",
+        "monthlyBenefit = round2(2000.00 * 0.70) = $1,400.00 (140000 cents)"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-AGE64",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC.md Case 2",
+        "SSA S1 agereduction.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "64",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "factorNum": "2880",
+        "factorBasisPoints": "8000",
+        "monthlyBenefitUsd": "160000"
+      },
+      "derivation": [
+        "monthsEarly = (67 - 64) * 12 = 36 months (tier 1 boundary)",
+        "reduction = 36 * (5/900) = 0.20",
+        "factor = 0.80 = 2880/3600 (8000 bps)",
+        "monthlyBenefit = round2(2000.00 * 0.80) = $1,600.00 (160000 cents)"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-AGE67-FRA",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC.md Case 3",
+        "SSA S1 agereduction.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "67",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "factorNum": "3600",
+        "factorBasisPoints": "10000",
+        "monthlyBenefitUsd": "200000"
+      },
+      "derivation": [
+        "monthsDiff = 0 (Full Retirement Age 67)",
+        "factor = 1.00 = 3600/3600 (10000 bps)",
+        "monthlyBenefit = $2,000.00 (200000 cents)"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-AGE70-DRC",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC.md Case 4",
+        "SSA S2 delayret.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "70",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "factorNum": "4464",
+        "factorBasisPoints": "12400",
+        "monthlyBenefitUsd": "248000"
+      },
+      "derivation": [
+        "monthsDelayed = (70 - 67) * 12 = 36 months",
+        "credit = 36 * (2/300) = 0.24 (+8%/yr * 3 yr)",
+        "factor = 1.24 = 4464/3600 (12400 bps)",
+        "monthlyBenefit = round2(2000.00 * 1.24) = $2,480.00 (248000 cents)"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-BREAKEVEN-62-67",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "LAW-SPEC.md Case 5",
+        "SSA S1 agereduction.html",
+        "SSA S2 delayret.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "67",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "breakevenMonthsAfter67": "140",
+        "breakeven6267AgeMonths": "944",
+        "breakeven6267AgeCentiYears": "7867",
+        "breakeven6270MonthsAfter70": "124",
+        "breakeven6270AgeMonths": "964",
+        "breakeven6770MonthsAfter70": "150",
+        "breakeven6770AgeMonths": "990"
+      },
+      "derivation": [
+        "62 vs 67: 60 * 1400 / (2000 - 1400) = 84000 / 600 = 140 months after 67 -> 944 months = 78.67 yr",
+        "62 vs 70: 96 * 1400 / (2480 - 1400) = 134400 / 1080 = 124.444 -> 124 months after 70 -> 964 months",
+        "67 vs 70: 36 * 2000 / (2480 - 2000) = 72000 / 480 = 150 months after 70 -> 990 months = 82.50 yr"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-AGE65-EXACT",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "SSA S1 agereduction.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "65",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "factorNum": "3120",
+        "factorBasisPoints": "8667",
+        "monthlyBenefitUsd": "173333"
+      },
+      "derivation": [
+        "monthsEarly = 24; reduction = 24 * 5/900 = 2/15",
+        "factor = 13/15 = 3120/3600 (exact, 8667 bps half-up)",
+        "monthlyBenefit = round_half_up(200000 * 13 / 15) = 173333 cents ($1,733.33)"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-AGE66-EXACT",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "SSA S1 agereduction.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "66",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "factorNum": "3360",
+        "factorBasisPoints": "9333",
+        "monthlyBenefitUsd": "186667"
+      },
+      "derivation": [
+        "monthsEarly = 12; reduction = 12 * 5/900 = 1/15",
+        "factor = 14/15 = 3360/3600 (exact, 9333 bps half-up)",
+        "monthlyBenefit = round_half_up(200000 * 14 / 15) = 186667 cents ($1,866.67)"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-AGE68-69",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "SSA S2 delayret.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "68",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "factorNum": "3888",
+        "factorBasisPoints": "10800",
+        "monthlyBenefitUsd": "216000"
+      },
+      "derivation": [
+        "monthsDelayed = 12; credit = 12 * 2/300 = 0.08",
+        "factor = 1.08 = 3888/3600 (10800 bps)",
+        "monthlyBenefit = 200000 * 108 / 100 = 216000 cents ($2,160.00)"
+      ]
+    },
+    {
+      "id": "US-SSA-2500-HORIZON88-DEFAULT",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "SSA S1 agereduction.html",
+        "SSA S2 delayret.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2500.00",
+        "claimAgeYears": "67",
+        "horizonAgeYears": "88"
+      },
+      "expected": {
+        "monthly62Usd": "175000",
+        "monthly67Usd": "250000",
+        "monthly70Usd": "310000",
+        "total62NominalUsd": "54600000",
+        "total67NominalUsd": "63000000",
+        "total70NominalUsd": "66960000",
+        "shortfall62Usd": "12360000",
+        "shortfall67Usd": "3960000",
+        "shortfall70Usd": "0"
+      },
+      "derivation": [
+        "total62 = $1,750 * 26 * 12 = $546,000.00 (54600000 cents)",
+        "total67 = $2,500 * 21 * 12 = $630,000.00 (63000000 cents)",
+        "total70 = $3,100 * 18 * 12 = $669,600.00 (66960000 cents)",
+        "shortfalls vs max ($669,600): [12360000, 3960000, 0] -> Age 70 optimal"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-HORIZON75-AGE62-WINS",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "SSA S1 agereduction.html",
+        "SSA S2 delayret.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "62",
+        "horizonAgeYears": "75"
+      },
+      "expected": {
+        "total62NominalUsd": "21840000",
+        "total67NominalUsd": "19200000",
+        "total70NominalUsd": "14880000",
+        "shortfall62Usd": "0",
+        "shortfall67Usd": "2640000",
+        "shortfall70Usd": "6960000"
+      },
+      "derivation": [
+        "total62 = 156 * $1,400 = $218,400.00",
+        "total67 = 96 * $2,000 = $192,000.00",
+        "total70 = 60 * $2,480 = $148,800.00",
+        "shortfalls: [0, 2640000, 6960000] -> Age 62 optimal"
+      ]
+    },
+    {
+      "id": "US-SSA-2000-HORIZON80-AGE67-WINS",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "us-ssa-fra67-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "SSA S1 agereduction.html",
+        "SSA S2 delayret.html"
+      ],
+      "input": {
+        "piaMonthlyUsd": "2000.00",
+        "claimAgeYears": "67",
+        "horizonAgeYears": "80"
+      },
+      "expected": {
+        "total62NominalUsd": "30240000",
+        "total67NominalUsd": "31200000",
+        "total70NominalUsd": "29760000",
+        "shortfall62Usd": "960000",
+        "shortfall67Usd": "0",
+        "shortfall70Usd": "1440000"
+      },
+      "derivation": [
+        "total62 = 216 * $1,400 = $302,400.00",
+        "total67 = 156 * $2,000 = $312,000.00",
+        "total70 = 120 * $2,480 = $297,600.00",
+        "shortfalls: [960000, 0, 1440000] -> Age 67 optimal"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "US-SSA-AMOUNT-001: Positive USD PIA benefit (cents, max $5,500.00), comma grouping & full-width digits",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": null,
+      "min": "1",
+      "max": "550000",
+      "grouped": [
+        "2,500.00",
+        250000
+      ],
+      "extra": [
+        [
+          "0.01",
+          1
+        ],
+        [
+          "5500.00",
+          550000
+        ],
+        [
+          "5500.01",
+          null
+        ],
+        [
+          "2,50",
+          null
+        ],
+        [
+          "２５００",
+          250000
+        ],
+        [
+          "-100",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "piaField": {
+        "basis": "US-SSA-FIELD-001: Invalid PIA input retracts monthly67Usd and recovers cleanly",
+        "field": "piaMonthlyUsd",
+        "outputId": "monthly67Usd",
+        "valid": [
+          "2500.00",
+          250000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "-100",
+            null
+          ],
+          [
+            "5500.01",
+            null
+          ],
+          [
+            "1,2,3",
+            null
+          ],
+          [
+            "2000.123",
+            null
+          ],
+          [
+            "2,000.00",
+            200000
+          ]
+        ]
+      },
+      "claimAgeField": {
+        "basis": "US-SSA-FIELD-002: Claiming age restricted strictly to integers 62..70",
+        "field": "claimAgeYears",
+        "outputId": "monthlyBenefitUsd",
+        "valid": [
+          "67",
+          250000
+        ],
+        "cases": [
+          [
+            "61",
+            null
+          ],
+          [
+            "71",
+            null
+          ],
+          [
+            "66.5",
+            null
+          ],
+          [
+            "",
+            null
+          ],
+          [
+            "62",
+            175000
+          ],
+          [
+            "70",
+            310000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "earlyReductionTierKink": {
+        "basis": "US-SSA-BOUNDARY-TIER-36M: Statutory shift from -5/12%/mo (age 63->64) to -5/9%/mo (age 64->65) at 36 months early",
+        "field": "claimAgeYears",
+        "outputId": "monthlyBenefitUsd",
+        "before": [
+          {
+            "piaMonthlyUsd": "2000.00",
+            "claimAgeYears": "63"
+          },
+          150000
+        ],
+        "at": [
+          {
+            "piaMonthlyUsd": "2000.00",
+            "claimAgeYears": "64"
+          },
+          160000
+        ],
+        "after": [
+          {
+            "piaMonthlyUsd": "2000.00",
+            "claimAgeYears": "65"
+          },
+          173333
+        ]
+      },
+      "horizon62To67Crossover": {
+        "basis": "US-SSA-BOUNDARY-CROSSOVER-78-79: Age 67 overtakes age 62 between integer horizons 78 and 79 (exact 78.67 yr)",
+        "field": "horizonAgeYears",
+        "outputId": "total67NominalUsd",
+        "before": [
+          {
+            "piaMonthlyUsd": "2000.00",
+            "horizonAgeYears": "78"
+          },
+          26400000
+        ],
+        "at": [
+          {
+            "piaMonthlyUsd": "2000.00",
+            "horizonAgeYears": "79"
+          },
+          28800000
+        ],
+        "after": [
+          {
+            "piaMonthlyUsd": "2000.00",
+            "horizonAgeYears": "80"
+          },
+          31200000
+        ]
+      }
+    },
+    "comparisons": {
+      "bestClaimingPlan": {
+        "basis": "US-SSA-COMPARE-001: Minimum opportunity shortfall matches highest cumulative payout across horizons 75, 80, and 88",
+        "field": "horizonAgeYears",
+        "outputId": "bestNominalPlan",
+        "quotes": [
+          {
+            "input": {
+              "piaMonthlyUsd": "2000.00",
+              "horizonAgeYears": "75"
+            },
+            "totals": [
+              0,
+              2640000,
+              6960000
+            ]
+          },
+          {
+            "input": {
+              "piaMonthlyUsd": "2000.00",
+              "horizonAgeYears": "80"
+            },
+            "totals": [
+              960000,
+              0,
+              1440000
+            ]
+          },
+          {
+            "input": {
+              "piaMonthlyUsd": "2000.00",
+              "horizonAgeYears": "88"
+            },
+            "totals": [
+              9888000,
+              3168000,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

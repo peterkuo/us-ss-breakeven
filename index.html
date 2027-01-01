@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -131,7 +133,7 @@
               <label for="piaInput">Monthly benefit at FRA (Age 67)</label>
               <div class="num-wrap">
                 <span class="unit" aria-hidden="true">$</span>
-                <input id="piaInput" type="number" min="500" max="5500" step="10" value="2500" inputmode="numeric">
+                <input id="piaInput" type="number" min="500" max="5500" step="any" value="2500" inputmode="decimal">
                 <span class="unit-suffix" aria-hidden="true">/mo</span>
               </div>
             </div>
@@ -182,7 +184,7 @@
                   <label for="spousePiaInput">Spouse's own FRA benefit (67)</label>
                   <div class="num-wrap">
                     <span class="unit" aria-hidden="true">$</span>
-                    <input id="spousePiaInput" type="number" min="0" max="5000" step="10" value="1000" inputmode="numeric">
+                    <input id="spousePiaInput" type="number" min="0" max="5000" step="any" value="1000" inputmode="decimal">
                   </div>
                 </div>
                 <input id="spousePiaRange" type="range" min="0" max="5000" step="50" value="1000" aria-label="Spouse FRA monthly benefit">
@@ -239,6 +241,7 @@
       <p><strong>Applicable region:</strong> United States Social Security retirement benefits for workers born <strong>1960 or later (FRA 67)</strong>, based on 2026 SSA statutory formulas.</p>
       <p><strong>Reduction &amp; credits:</strong> Claiming at 62 (60 months early) reduces benefits by <strong>30%</strong> (5/9 of 1% per month for 36 months + 5/12 of 1% for 24 months). Delaying past 67 earns <strong>+8% per year</strong> (2/3 of 1% per month) up to <strong>+24% at age 70</strong>.</p>
       <p><strong>Disclaimer:</strong> <strong>Local estimate only — not official legal, tax, or financial advice.</strong> Calculations stay 100% on your device; no income, COLA variation, WEP/GPO, earnings test before FRA, taxes, or Medicare premiums are modeled.</p>
+      <p id="lawWindowNote" class="law-window-note"></p>
     </section>
 
     <section class="guide-section">
@@ -273,7 +276,7 @@
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ss-breakeven&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">Explore TaiOne's other tools ↗</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">Explore TaiOne's other tools ↗</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>

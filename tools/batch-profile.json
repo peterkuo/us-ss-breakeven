@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "US-SSA-AMOUNT-001: Positive USD PIA benefit (cents, max $5,500.00), comma grouping & full-width digits",
+      "regional": true
+    },
+    "piaField": {
+      "kind": "field",
+      "basis": "US-SSA-FIELD-001: Invalid PIA input retracts monthly67Usd and recovers cleanly",
+      "regional": true
+    },
+    "claimAgeField": {
+      "kind": "field",
+      "basis": "US-SSA-FIELD-002: Claiming age restricted strictly to integers 62..70",
+      "regional": true
+    },
+    "earlyReductionTierKink": {
+      "kind": "boundary",
+      "basis": "US-SSA-BOUNDARY-TIER-36M: Statutory shift from -5/12%/mo (age 63->64) to -5/9%/mo (age 64->65) at 36 months early",
+      "regional": true
+    },
+    "horizon62To67Crossover": {
+      "kind": "boundary",
+      "basis": "US-SSA-BOUNDARY-CROSSOVER-78-79: Age 67 overtakes age 62 between integer horizons 78 and 79 (exact 78.67 yr)",
+      "regional": true
+    },
+    "bestClaimingPlan": {
+      "kind": "comparison",
+      "basis": "US-SSA-COMPARE-001: Minimum opportunity shortfall matches highest cumulative payout across horizons 75, 80, and 88",
+      "regional": true
+    }
+  }
+}
